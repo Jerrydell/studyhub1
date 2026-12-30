@@ -85,7 +85,7 @@ def test_ai_failure_is_an_error_not_content(shared, monkeypatch):
 
 def test_ai_output_is_validated(shared, monkeypatch):
     reply = json.dumps({'center': 'C', 'branches': [{'name': 'n', 'color': 'red" x', 'children': 5}]})
-    monkeypatch.setattr('app.routes.call_ai', lambda *a, **k: reply)
+    monkeypatch.setattr('app.routes.ai.call_ai', lambda *a, **k: reply)
     data = shared['alice'].post(f"/note/{shared['note_id']}/mindmap/generate").get_json()
     assert data['mindmap']['branches'][0] == {'name': 'n', 'color': '#667eea', 'children': []}
 
