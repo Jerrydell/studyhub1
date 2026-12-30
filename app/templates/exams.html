@@ -151,32 +151,37 @@ async function suggestExams() {
         document.getElementById('ai-loading').classList.add('d-none');
         document.getElementById('ai-suggest-btn').disabled = false;
 
+        const list = document.getElementById('suggestions-list');
+        const el = (tag, className, text) => {
+            const node = document.createElement(tag);
+            node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        };
         if (data.error) {
-            document.getElementById('suggestions-list').innerHTML = `<p class="text-danger">${data.error}</p>`;
+            list.replaceChildren(el('p', 'text-danger', data.error));
             return;
         }
 
-        let html = '<p class="text-muted mb-3">AI suggested these exam dates based on your notes. Click <strong>Add</strong> to save any you like!</p><div class="row g-3">';
+        const row = el('div', 'row g-3');
         data.suggestions.forEach(s => {
-            const date = new Date(s.exam_date);
-            const formatted = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            html += `
-            <div class="col-md-6">
-                <div class="card border-warning h-100">
-                    <div class="card-body">
-                        <h6 class="fw-bold">📅 ${s.subject_name}</h6>
-                        <p class="text-muted small mb-1"><i class="bi bi-calendar3"></i> ${formatted}</p>
-                        <p class="text-muted small mb-3">📝 ${s.notes}</p>
-                        <button class="btn btn-warning btn-sm w-100"
-                                onclick="addSuggestedExam('${s.subject_name}', '${s.exam_date}', '${s.notes.replace(/'/g, "\\'")}')">
-                            <i class="bi bi-plus-circle"></i> Add This Exam
-                        </button>
-                    </div>
-                </div>
-            </div>`;
+            const formatted = new Date(s.exam_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const column = el('div', 'col-md-6');
+            const card = el('div', 'card border-warning h-100');
+            const body = el('div', 'card-body');
+            const button = el('button', 'btn btn-warning btn-sm w-100', 'Add This Exam');
+            button.addEventListener('click', () => addSuggestedExam(s.subject_name, s.exam_date, s.notes));
+            body.append(el('h6', 'fw-bold', s.subject_name),
+                        el('p', 'text-muted small mb-1', formatted),
+                        el('p', 'text-muted small mb-3', s.notes),
+                        button);
+            card.append(body);
+            column.append(card);
+            row.append(column);
         });
-        html += '</div>';
-        document.getElementById('suggestions-list').innerHTML = html;
+        list.replaceChildren(
+            el('p', 'text-muted mb-3', 'These are AI guesses, not your real exam dates. Check them before saving.'),
+            row);
 
     } catch(e) {
         document.getElementById('ai-loading').classList.add('d-none');

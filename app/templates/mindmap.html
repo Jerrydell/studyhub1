@@ -182,10 +182,14 @@ function drawMindMap(data) {
     wrapText(ctx, data.center, cx, cy, 100, 14);
 
     // Legend
-    const legendHtml = branches.map(b =>
-        `<span class="badge" style="background:${b.color}; font-size:0.85rem;">${b.name}</span>`
-    ).join('');
-    document.getElementById('legend-items').innerHTML = legendHtml;
+    document.getElementById('legend-items').replaceChildren(...branches.map(b => {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.style.background = b.color;
+        badge.style.fontSize = '0.85rem';
+        badge.textContent = b.name;
+        return badge;
+    }));
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
