@@ -2,6 +2,25 @@
 
 A professional, production-ready Flask web application for students to manage their studies, subjects, and notes.
 
+## Configuration (v2)
+
+Copy `.env.example` to `.env` for local development.
+
+| Variable | Notes |
+|---|---|
+| `APP_ENV` | Set to `development` locally. Anything unset runs as production. |
+| `SECRET_KEY` | Required in production, 32+ random characters: `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `DATABASE_URL` | PostgreSQL URL. SQLite is used when empty. |
+| `OPENROUTER_API_KEY` | Enables AI features. |
+| `OPENROUTER_MODELS` | Optional comma-separated model list. |
+| `TRUSTED_PROXIES` | Reverse proxies in front of the app (default 1 in production). |
+
+Tests: `pip install -r requirements-dev.txt && pytest`. To run them on PostgreSQL, set
+`TEST_DATABASE_URL` to a disposable database, because the tests drop all tables.
+
+Upgrading an existing V1 database needs one manual change:
+`ALTER TABLE users ADD COLUMN profile_photo TEXT;`
+
 ## 🚀 Features
 
 - ✅ Secure user authentication (registration & login)
