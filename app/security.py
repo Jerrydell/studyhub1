@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -10,7 +10,7 @@ from flask import current_app, flash, jsonify, redirect, request
 from flask_login import current_user
 
 from app.extensions import db
-from app.models import RateLimitHit
+from app.models import RateLimitHit, utcnow
 
 HEX_COLOR = re.compile(r'#[0-9a-fA-F]{6}')
 
@@ -39,7 +39,10 @@ def _over_limit(key, limit, seconds):
     """Record a hit and report whether the key is over its limit (database-backed,
     so it still works across serverless instances)."""
     digest = hashlib.sha256(key.encode()).hexdigest()
-    cutoff = datetime.utcnow() - timedelta(seconds=seconds)
+    now = utcnow()
+    cutoff = now - timedelta(seconds=seconds)
+    # Drop anything older than the longest window so the table stays small
+    RateLimitHit.query.filter(RateLimitHit.created_at < now - timedelta(days=1)).delete()
     hits = RateLimitHit.query.filter(RateLimitHit.key == digest)
     hits.filter(RateLimitHit.created_at < cutoff).delete()
     over = hits.count() >= limit
