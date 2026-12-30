@@ -12,6 +12,7 @@ from wtforms.validators import (
     Length, 
     ValidationError
 )
+from app.extensions import db
 from app.models import User
 
 
@@ -42,9 +43,9 @@ class RegistrationForm(FlaskForm):
         'Password',
         validators=[
             DataRequired(message='Password is required'),
-            Length(min=4, message='Password must be at least 4 characters long')
+            Length(min=8, max=128, message='Password must be 8 to 128 characters long')
         ],
-        render_kw={'placeholder': 'Create a password (min 4 characters)'}
+        render_kw={'placeholder': 'Create a password (min 8 characters)'}
     )
     
     confirm_password = PasswordField(
@@ -63,7 +64,8 @@ class RegistrationForm(FlaskForm):
         Custom validator to check if username already exists
         Raised as ValidationError if username is taken
         """
-        user = User.query.filter_by(username=username.data).first()
+        user = User.query.filter(
+            db.func.lower(User.username) == (username.data or '').lower()).first()
         if user:
             raise ValidationError(
                 'Username already taken. Please choose a different one.'

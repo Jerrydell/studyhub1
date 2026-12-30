@@ -19,6 +19,7 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     avatar_color = db.Column(db.String(7), default='#0d6efd')
     bio = db.Column(db.String(200), default='')
+    profile_photo = db.Column(db.Text)
 
     subjects = db.relationship('Subject', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     exam_dates = db.relationship('ExamDate', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -86,6 +87,8 @@ class Note(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
+    shares = db.relationship('SharedNote', backref='note', cascade='all, delete-orphan')
+
     def __repr__(self):
         return f'<Note {self.title}>'
 
@@ -132,12 +135,12 @@ class ExamDate(db.Model):
 # STUDY GROUPS
 # ============================================================================
 
-import random
+import secrets
 import string
 
 group_members = db.Table('group_members',
     db.Column('user_id', db.Integer, db.ForeignKey('users.id'), primary_key=True),
-    db.Column('group_id', db.Integer, db.ForeignKey('study_groups.id'), primary_key=True),
+    db.Column('group_id', db.Integer, db.ForeignKey('study_groups.id', ondelete='CASCADE'), primary_key=True),
     db.Column('joined_at', db.DateTime, default=datetime.utcnow)
 )
 
@@ -158,7 +161,8 @@ class StudyGroup(db.Model):
 
     @staticmethod
     def generate_invite_code():
-        return ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+        alphabet = string.ascii_uppercase + string.digits
+        return ''.join(secrets.choice(alphabet) for _ in range(8))
 
     @property
     def member_count(self):
@@ -172,12 +176,11 @@ class SharedNote(db.Model):
     __tablename__ = 'shared_notes'
 
     id = db.Column(db.Integer, primary_key=True)
-    note_id = db.Column(db.Integer, db.ForeignKey('notes.id'), nullable=False)
-    group_id = db.Column(db.Integer, db.ForeignKey('study_groups.id'), nullable=False)
+    note_id = db.Column(db.Integer, db.ForeignKey('notes.id', ondelete='CASCADE'), nullable=False)
+    group_id = db.Column(db.Integer, db.ForeignKey('study_groups.id', ondelete='CASCADE'), nullable=False)
     shared_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     shared_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
-    note = db.relationship('Note')
     sharer = db.relationship('User')
 
     def __repr__(self):
@@ -202,3 +205,12 @@ class Notification(db.Model):
 
     def __repr__(self):
         return f'<Notification {self.title}>'
+
+
+class RateLimitHit(db.Model):
+    """One counted attempt, used for rate limiting."""
+    __tablename__ = 'rate_limit_hits'
+
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(64), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

@@ -3,12 +3,13 @@ Application Factory Pattern
 This creates and configures the Flask application
 """
 
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, request, jsonify
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config
 from app.extensions import db, login_manager, migrate, csrf
 
 
-def create_app(config_name='default'):
+def create_app(config_name='default', overrides=None):
     """
     Application factory function
     
@@ -24,6 +25,17 @@ def create_app(config_name='default'):
     
     # Load configuration
     app.config.from_object(config[config_name])
+    app.config.update(overrides or {})
+
+    weak_keys = {'dev-secret-key', 'dev-secret-key-change-in-production', 'local-development-only'}
+    if config_name not in ('development', 'testing'):
+        key = app.config.get('SECRET_KEY')
+        if not key or key in weak_keys or len(key) < 32:
+            raise RuntimeError('Set SECRET_KEY to a random value of at least 32 characters.')
+
+    proxies = app.config['TRUSTED_PROXIES']
+    if proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies)
     
     # Initialize extensions with app
     db.init_app(app)
@@ -49,6 +61,19 @@ def create_app(config_name='default'):
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     
+    from app.security import set_security_headers
+    from app.ai_service import AIError
+    app.after_request(set_security_headers)
+
+    @app.errorhandler(AIError)
+    def ai_error(error):
+        return jsonify({'error': str(error), 'result': str(error)}), 503
+
+    @app.errorhandler(413)
+    def too_large(error):
+        flash('That upload is too large. Photos must be under 2MB.', 'warning')
+        return redirect(request.path)
+
     # Register error handlers
     register_error_handlers(app)
     

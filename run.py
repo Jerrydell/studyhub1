@@ -4,24 +4,19 @@ Run this file to start the Flask development server
 """
 
 import os
-from app import create_app
+
 from dotenv import load_dotenv
 
-# Load environment variables from .env file - override ensures fresh values
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '.env'), override=True)
+# Must run before the app is imported, because config.py reads the environment on import
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
-# Determine configuration (default to development)
-config_name = os.environ.get('FLASK_ENV', 'development')
+from app import create_app  # noqa: E402
 
-# Create app instance using factory
+# Production unless a developer explicitly opts out
+config_name = os.environ.get('APP_ENV') or os.environ.get('FLASK_ENV') or 'production'
+
 app = create_app(config_name)
 
 
 if __name__ == '__main__':
-    # Run development server
-    # Never use debug=True in production
-    app.run(
-        host='0.0.0.0',  # Accessible from network
-        port=5000,
-        debug=True if config_name == 'development' else False
-    )
+    app.run(host='127.0.0.1', port=5000, debug=config_name == 'development')

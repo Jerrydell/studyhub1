@@ -3,14 +3,24 @@ Application Routes (Blueprints)
 Organized by functionality: auth, main, etc.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+import base64
+import io
+import re
+from xml.sax.saxutils import escape
+
+from flask import (
+    Blueprint, render_template, redirect, url_for, flash, request, abort,
+    jsonify, send_file, current_app
+)
 from datetime import datetime
 from flask_login import login_user, logout_user, login_required, current_user
 from app.extensions import db
 from app.models import User, Subject, Note
 from app.forms import RegistrationForm, LoginForm, SubjectForm, NoteForm
-from urllib.parse import urlparse as url_parse
-from sqlalchemy import or_
+from sqlalchemy import func
+from app.security import (
+    clean_color, is_safe_path, json_body, rate_limit, safe_referrer
+)
 
 
 # ============================================================================
@@ -21,6 +31,7 @@ auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
+@rate_limit('register', 10, 3600)
 def register():
     """
     User registration route
@@ -62,6 +73,8 @@ def register():
 
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
+@rate_limit('login-ip', 30, 300)
+@rate_limit('login-account', 5, 300, field='email')
 def login():
     """
     User login route
@@ -93,8 +106,8 @@ def login():
         
         # Redirect to next page if exists, otherwise dashboard
         next_page = request.args.get('next')
-        if not next_page or url_parse(next_page).netloc != '':
-            # Security: Only redirect to relative URLs (prevent open redirect vulnerability)
+        if not is_safe_path(next_page):
+            # Only redirect within this site
             next_page = url_for('main.dashboard')
         
         return redirect(next_page)
@@ -102,7 +115,7 @@ def login():
     return render_template('auth/login.html', form=form, title='Login')
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
     """
@@ -227,7 +240,7 @@ def create_subject():
             subject = Subject(
                 name=form.name.data,
                 description=form.description.data,
-                color=form.color.data,
+                color=clean_color(form.color.data, '#0d6efd'),
                 user_id=current_user.id
             )
             
@@ -281,7 +294,7 @@ def edit_subject(subject_id):
         try:
             subject.name = form.name.data
             subject.description = form.description.data
-            subject.color = form.color.data
+            subject.color = clean_color(form.color.data, '#0d6efd')
             
             db.session.commit()
             
@@ -375,15 +388,21 @@ def create_note(subject_id):
 @login_required
 def view_note(note_id):
     """
-    View a specific note
+    View a note: full page for its owner, read-only for group members it is shared with
     """
     note = Note.query.get_or_404(note_id)
-    
-    # Security: Ensure the note belongs to the current user (through subject)
-    if note.subject.user_id != current_user.id:
+
+    if note.subject.user_id == current_user.id:
+        return render_template('notes/view.html', title=note.title, note=note)
+
+    shared = SharedNote.query.join(
+        group_members, group_members.c.group_id == SharedNote.group_id
+    ).filter(
+        SharedNote.note_id == note.id, group_members.c.user_id == current_user.id
+    ).first()
+    if not shared:
         abort(403)
-    
-    return render_template('notes/view.html', title=note.title, note=note)
+    return render_template('notes/shared.html', title=note.title, note=note, group=shared.group)
 
 
 @main_bp.route('/note/<int:note_id>/edit', methods=['GET', 'POST'])
@@ -530,11 +549,14 @@ Exported from StudyHub
 {'='*60}
     """.strip()
     
-    # Create response with text file
-    response = Response(content, mimetype='text/plain')
-    response.headers['Content-Disposition'] = f'attachment; filename="{note.title}.txt"'
-    
-    return response
+    return send_file(io.BytesIO(content.encode('utf-8')), mimetype='text/plain',
+                     as_attachment=True, download_name=download_name(note.title, 'txt'))
+
+
+def download_name(title, extension):
+    cleaned = re.sub(r'[^\w .()-]+', '_', title).strip(' .') or 'note'
+    return f'{cleaned[:80]}.{extension}'
+
 
 # ============================================================================
 # SEARCH FUNCTIONALITY
@@ -559,7 +581,7 @@ def toggle_pin_note(note_id):
     flash(f'Note "{note.title}" {status} successfully!', 'success')
     
     # Redirect to referer or note view
-    return redirect(request.referrer or url_for('main.view_note', note_id=note.id))
+    return redirect(safe_referrer(url_for('main.view_note', note_id=note.id)))
 
 
 # ============================================================================
@@ -578,8 +600,12 @@ def settings():
         
         if username and username != current_user.username:
             # Check if username is taken
-            existing_user = User.query.filter_by(username=username).first()
-            if existing_user:
+            existing_user = User.query.filter(
+                func.lower(User.username) == username.lower(), User.id != current_user.id
+            ).first()
+            if not 3 <= len(username) <= 80:
+                flash('Username must be between 3 and 80 characters.', 'danger')
+            elif existing_user:
                 flash('Username already taken.', 'danger')
             else:
                 current_user.username = username
@@ -604,14 +630,15 @@ def settings():
 # AI FEATURES (Google Gemini)
 # ============================================================================
 
-from flask import jsonify
 from app.ai_service import (
+    AIError, parse_json,
     summarize_note, generate_quiz, explain_topic,
     improve_note, chat_with_note, generate_study_plan
 )
 
 @main_bp.route('/note/<int:note_id>/ai/summarize', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_summarize(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
@@ -622,6 +649,7 @@ def ai_summarize(note_id):
 
 @main_bp.route('/note/<int:note_id>/ai/quiz', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_quiz(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
@@ -632,6 +660,7 @@ def ai_quiz(note_id):
 
 @main_bp.route('/note/<int:note_id>/ai/explain', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_explain(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
@@ -642,6 +671,7 @@ def ai_explain(note_id):
 
 @main_bp.route('/note/<int:note_id>/ai/improve', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_improve(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
@@ -652,11 +682,12 @@ def ai_improve(note_id):
 
 @main_bp.route('/note/<int:note_id>/ai/chat', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_chat(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
         abort(403)
-    question = request.json.get('question', '').strip()
+    question = str(json_body().get('question', '')).strip()[:1000]
     if not question:
         return jsonify({'result': 'Please ask a question.'})
     result = chat_with_note(note.title, note.content, question)
@@ -665,6 +696,7 @@ def ai_chat(note_id):
 
 @main_bp.route('/ai/study-plan', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_study_plan():
     subjects = current_user.subjects.all()
     subjects_data = [
@@ -687,10 +719,11 @@ def update_progress(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
         abort(403)
-    progress = request.json.get('progress', 'unread')
-    if progress in ['unread', 'reading', 'mastered']:
-        note.progress = progress
-        db.session.commit()
+    progress = json_body().get('progress')
+    if progress not in ('unread', 'reading', 'mastered'):
+        return jsonify({'success': False, 'error': 'Invalid progress value.'}), 400
+    note.progress = progress
+    db.session.commit()
     return jsonify({'success': True, 'progress': progress})
 
 
@@ -713,6 +746,9 @@ def add_exam():
     subject_name = request.form.get('subject_name', '').strip()
     exam_date_str = request.form.get('exam_date', '')
     notes = request.form.get('notes', '').strip()
+    if not 1 <= len(subject_name) <= 100 or len(notes) > 1000:
+        flash('Enter a subject name (up to 100 characters) and shorter notes.', 'danger')
+        return redirect(url_for('main.exams'))
     try:
         exam_date = datetime.strptime(exam_date_str, '%Y-%m-%dT%H:%M')
         exam = ExamDate(
@@ -724,8 +760,8 @@ def add_exam():
         db.session.add(exam)
         db.session.commit()
         flash('Exam date added!', 'success')
-    except Exception as e:
-        flash('Error adding exam date.', 'danger')
+    except ValueError:
+        flash('Please enter a valid exam date and time.', 'danger')
     return redirect(url_for('main.exams'))
 
 
@@ -758,6 +794,7 @@ def flashcards(note_id):
 
 @main_bp.route('/note/<int:note_id>/flashcards/generate', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def generate_flashcards(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
@@ -771,15 +808,13 @@ No extra text, just the JSON array.
 
 Note Title: {note.title}
 Note Content: {note.content}"""
-    result = call_ai(prompt, max_tokens=1500)
-    try:
-        import json, re
-        match = re.search(r'\[.*\]', result, re.DOTALL)
-        if match:
-            cards = json.loads(match.group())
-            return jsonify({'cards': cards})
-    except Exception:
-        pass
+    cards = parse_json(call_ai(prompt, max_tokens=1500), '[', ']')
+    cards = [
+        {'front': str(c['front']), 'back': str(c['back'])}
+        for c in cards if isinstance(c, dict) and 'front' in c and 'back' in c
+    ] if isinstance(cards, list) else []
+    if cards:
+        return jsonify({'cards': cards})
     return jsonify({'cards': [], 'error': 'Could not generate flashcards. Try again.'})
 
 
@@ -799,10 +834,8 @@ def pomodoro():
 
 @main_bp.route('/exams/ai-suggest', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_suggest_exams():
-    from app.ai_service import call_ai
-    import json, re
-
     # Get all user's subjects and notes
     subjects = current_user.subjects.all()
     if not subjects:
@@ -840,14 +873,13 @@ Return ONLY a JSON array like this (no extra text):
 
 Generate one exam per subject, spread them out at least 1 week apart, starting 2-4 weeks from today:"""
 
-    result = call_ai(prompt, max_tokens=1000)
-    try:
-        match = re.search(r'\[.*\]', result, re.DOTALL)
-        if match:
-            suggestions = json.loads(match.group())
-            return jsonify({'suggestions': suggestions})
-    except Exception:
-        pass
+    suggestions = parse_json(call_ai(prompt, max_tokens=1000), '[', ']')
+    suggestions = [
+        {key: str(item.get(key, '')) for key in ('subject_name', 'exam_date', 'notes')}
+        for item in suggestions if isinstance(item, dict)
+    ] if isinstance(suggestions, list) else []
+    if suggestions:
+        return jsonify({'suggestions': suggestions})
     return jsonify({'error': 'Could not generate suggestions. Please try again.'})
 
 
@@ -857,14 +889,19 @@ Generate one exam per subject, spread them out at least 1 week apart, starting 2
 
 @main_bp.route('/notes/generate', methods=['GET', 'POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def ai_generate_note():
-    from app.ai_service import call_ai
     subjects = current_user.subjects.all()
 
     if request.method == 'POST':
         topic = request.form.get('topic', '').strip()
         subject_id = request.form.get('subject_id')
         level = request.form.get('level', 'intermediate')
+        if level not in ('beginner', 'intermediate', 'advanced'):
+            level = 'intermediate'
+        if not 2 <= len(topic) <= 200:
+            flash('Topic must be between 2 and 200 characters.', 'danger')
+            return redirect(url_for('main.ai_generate_note'))
 
         prompt = f"""You are an expert teacher. Write a comprehensive and well-structured study note about:
 
@@ -880,10 +917,15 @@ Structure the note with:
 
 Write it as a proper study note a student can learn from:"""
 
-        generated_content = call_ai(prompt, max_tokens=2000)
+        try:
+            generated_content = call_ai(prompt, max_tokens=2000)
+        except AIError as error:
+            flash(str(error), 'danger')
+            return render_template('ai_note_generator.html', title='AI Note Generator',
+                                   subjects=subjects, generated_content=None,
+                                   topic=topic, subject_id=subject_id)
 
         # Clean markdown symbols from generated content
-        import re
         generated_content = re.sub(r'\*\*(.+?)\*\*', r'\1', generated_content)  # Remove **bold**
         generated_content = re.sub(r'\*(.+?)\*', r'\1', generated_content)       # Remove *italic*
         generated_content = re.sub(r'^#{1,6}\s+', '', generated_content, flags=re.MULTILINE)  # Remove headers
@@ -907,10 +949,10 @@ Write it as a proper study note a student can learn from:"""
 def save_generated_note():
     title = request.form.get('title', '').strip()
     content = request.form.get('content', '').strip()
-    subject_id = request.form.get('subject_id')
+    subject_id = request.form.get('subject_id', type=int)
 
-    if not title or not content or not subject_id:
-        flash('Missing required fields.', 'danger')
+    if not 2 <= len(title) <= 200 or not content or not subject_id:
+        flash('Choose a subject and give the note a title (2-200 characters) and content.', 'danger')
         return redirect(url_for('main.ai_generate_note'))
 
     subject = Subject.query.get_or_404(subject_id)
@@ -939,10 +981,8 @@ def mindmap(note_id):
 
 @main_bp.route('/note/<int:note_id>/mindmap/generate', methods=['POST'])
 @login_required
+@rate_limit('ai', 20, 3600, by='user')
 def generate_mindmap(note_id):
-    from app.ai_service import call_ai
-    import json, re
-
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
         abort(403)
@@ -969,14 +1009,17 @@ Use 4-6 branches. Colors should be bright hex colors.
 Note Title: {note.title}
 Note Content: {note.content}"""
 
-    result = call_ai(prompt, max_tokens=1500)
-    try:
-        match = re.search(r'\{.*\}', result, re.DOTALL)
-        if match:
-            mindmap_data = json.loads(match.group())
-            return jsonify({'mindmap': mindmap_data})
-    except Exception:
-        pass
+    data = parse_json(call_ai(prompt, max_tokens=1500), '{', '}')
+    branches = data.get('branches') if isinstance(data, dict) else None
+    if isinstance(branches, list):
+        cleaned = [{
+            'name': str(b.get('name', '')),
+            'color': clean_color(b.get('color'), '#667eea'),
+            'children': [str(c) for c in b['children']] if isinstance(b.get('children'), list) else []
+        } for b in branches[:8] if isinstance(b, dict)]
+        if cleaned:
+            return jsonify({'mindmap': {'center': str(data.get('center', note.title)),
+                                        'branches': cleaned}})
     return jsonify({'error': 'Could not generate mind map. Please try again.'})
 
 
@@ -1002,8 +1045,8 @@ def groups():
 def create_group():
     name = request.form.get('name', '').strip()
     description = request.form.get('description', '').strip()
-    if not name:
-        flash('Group name is required.', 'danger')
+    if not name or len(name) > 100 or len(description) > 500:
+        flash('Group name is required (up to 100 characters; description up to 500).', 'danger')
         return redirect(url_for('main.groups'))
 
     invite_code = StudyGroup.generate_invite_code()
@@ -1026,6 +1069,7 @@ def create_group():
 
 @main_bp.route('/groups/join', methods=['POST'])
 @login_required
+@rate_limit('join', 10, 600, by='ip')
 def join_group():
     invite_code = request.form.get('invite_code', '').strip().upper()
     group = StudyGroup.query.filter_by(invite_code=invite_code).first()
@@ -1068,7 +1112,7 @@ def share_note_to_group(group_id):
     group = StudyGroup.query.get_or_404(group_id)
     if current_user not in group.members.all():
         abort(403)
-    note_id = request.form.get('note_id')
+    note_id = request.form.get('note_id', type=int)
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
         abort(403)
@@ -1087,11 +1131,28 @@ def share_note_to_group(group_id):
 @login_required
 def leave_group(group_id):
     group = StudyGroup.query.get_or_404(group_id)
+    if group.created_by == current_user.id:
+        flash('The group creator cannot leave the group.', 'warning')
+        return redirect(url_for('main.view_group', group_id=group.id))
     if current_user in group.members.all():
+        # Leaving also withdraws the notes you shared with this group
+        SharedNote.query.filter_by(group_id=group.id, shared_by=current_user.id).delete()
         group.members.remove(current_user)
         db.session.commit()
         flash(f'You left {group.name}.', 'info')
     return redirect(url_for('main.groups'))
+
+
+@main_bp.route('/groups/<int:group_id>/unshare/<int:shared_id>', methods=['POST'])
+@login_required
+def unshare_note(group_id, shared_id):
+    shared = SharedNote.query.filter_by(id=shared_id, group_id=group_id).first_or_404()
+    if shared.shared_by != current_user.id:
+        abort(403)
+    db.session.delete(shared)
+    db.session.commit()
+    flash('Note removed from the group.', 'success')
+    return redirect(url_for('main.view_group', group_id=group_id))
 
 
 # ============================================================================
@@ -1142,7 +1203,9 @@ def update_note_color(note_id):
     note = Note.query.get_or_404(note_id)
     if note.subject.user_id != current_user.id:
         abort(403)
-    color = request.json.get('color', '#ffffff')
+    color = clean_color(json_body().get('color'), None)
+    if color is None:
+        return jsonify({'success': False, 'error': 'Invalid color.'}), 400
     note.color = color
     db.session.commit()
     return jsonify({'success': True, 'color': color})
@@ -1151,9 +1214,6 @@ def update_note_color(note_id):
 # ============================================================================
 # EXPORT NOTE AS PDF
 # ============================================================================
-
-from flask import make_response
-import io
 
 @main_bp.route('/note/<int:note_id>/export/pdf')
 @login_required
@@ -1182,12 +1242,12 @@ def export_note_pdf(note_id):
         title_style = ParagraphStyle('Title', parent=styles['Title'],
                                      fontSize=22, spaceAfter=6,
                                      textColor=colors.HexColor('#1a1a2e'))
-        story.append(Paragraph(note.title, title_style))
+        story.append(Paragraph(escape(note.title), title_style))
 
         # Subtitle info
         info_style = ParagraphStyle('Info', parent=styles['Normal'],
                                     fontSize=10, textColor=colors.grey, spaceAfter=4)
-        story.append(Paragraph(f"Subject: {note.subject.name}", info_style))
+        story.append(Paragraph(f"Subject: {escape(note.subject.name)}", info_style))
         story.append(Paragraph(f"Created: {note.created_at.strftime('%B %d, %Y')}", info_style))
         story.append(Paragraph(f"Progress: {note.progress.title()}", info_style))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#0d6efd'), spaceAfter=12))
@@ -1197,7 +1257,7 @@ def export_note_pdf(note_id):
                                        fontSize=12, leading=18, spaceAfter=8)
         for line in note.content.split('\n'):
             if line.strip():
-                story.append(Paragraph(line.strip(), content_style))
+                story.append(Paragraph(escape(line.strip()), content_style))
             else:
                 story.append(Spacer(1, 6))
 
@@ -1211,13 +1271,12 @@ def export_note_pdf(note_id):
         doc.build(story)
         buffer.seek(0)
 
-        response = make_response(buffer.getvalue())
-        response.headers['Content-Type'] = 'application/pdf'
-        response.headers['Content-Disposition'] = f'attachment; filename="{note.title}.pdf"'
-        return response
+        return send_file(buffer, mimetype='application/pdf', as_attachment=True,
+                         download_name=download_name(note.title, 'pdf'))
 
-    except Exception as e:
-        flash(f'Error generating PDF: {str(e)}', 'danger')
+    except Exception:
+        current_app.logger.exception('PDF export failed')
+        flash('Could not generate the PDF.', 'danger')
         return redirect(url_for('main.view_note', note_id=note_id))
 
 
@@ -1227,30 +1286,38 @@ def export_note_pdf(note_id):
 
 from app.models import Notification
 
+def image_type(data):
+    """Identify an image by its contents, not its filename."""
+    if data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if data.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if data.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
 @main_bp.route('/profile', methods=['GET', 'POST'])
 @login_required
 def profile():
     if request.method == 'POST':
-        import base64
-        bio = request.form.get('bio', '').strip()[:200]
-        avatar_color = request.form.get('avatar_color', '#0d6efd')
-        current_user.bio = bio
-        current_user.avatar_color = avatar_color
+        current_user.bio = request.form.get('bio', '').strip()[:200]
+        current_user.avatar_color = clean_color(request.form.get('avatar_color'), '#0d6efd')
 
         # Handle profile photo upload
         photo = request.files.get('profile_photo')
         if photo and photo.filename:
-            allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp']
-            ext = photo.filename.rsplit('.', 1)[-1].lower()
-            if ext in allowed:
-                photo_data = photo.read()
-                if len(photo_data) <= 2 * 1024 * 1024:  # Max 2MB
-                    encoded = base64.b64encode(photo_data).decode('utf-8')
-                    current_user.profile_photo = f'data:image/{ext};base64,{encoded}'
-                else:
-                    flash('Photo too large. Max size is 2MB.', 'warning')
-            else:
+            photo_data = photo.read()
+            mime = image_type(photo_data)
+            if len(photo_data) > 2 * 1024 * 1024:
+                flash('Photo too large. Max size is 2MB.', 'warning')
+            elif not mime:
                 flash('Invalid file type. Use JPG, PNG, GIF or WEBP.', 'warning')
+            else:
+                encoded = base64.b64encode(photo_data).decode('ascii')
+                current_user.profile_photo = f'data:{mime};base64,{encoded}'
 
         # Remove photo if requested
         if request.form.get('remove_photo'):
