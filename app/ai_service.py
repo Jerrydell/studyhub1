@@ -2,72 +2,83 @@
 AI Service Module - OpenRouter Integration
 """
 
-import os
 import json
+import logging
+import os
+import re
+import time
 import urllib.request
-import urllib.error
-from dotenv import load_dotenv
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# List of free models to try in order (fastest first)
-FREE_MODELS = [
+# Override with OPENROUTER_MODELS (comma-separated) when free models change.
+DEFAULT_MODELS = [
     "openrouter/free",
-    "meta-llama/llama-4-scout:free",
-    "meta-llama/llama-4-maverick:free",
-    "deepseek/deepseek-chat-v3-0324:free",
-    "google/gemini-2.0-flash-exp:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
 ]
+REQUEST_TIMEOUT = 20
+TOTAL_TIMEOUT = 45
+
+log = logging.getLogger(__name__)
 
 
-def call_ai(prompt_or_messages, max_tokens: int = 1024, system_prompt: str = None) -> str:
-    """Call OpenRouter API, trying each free model until one works."""
-    load_dotenv(override=True)
+class AIError(Exception):
+    """An AI request failed. The message is safe to show to users."""
+
+
+def get_models():
+    configured = os.environ.get('OPENROUTER_MODELS', '')
+    return [m.strip() for m in configured.split(',') if m.strip()] or DEFAULT_MODELS
+
+
+def call_ai(prompt: str, max_tokens: int = 1024) -> str:
+    """Call OpenRouter, trying each model until one answers or time runs out."""
     api_key = os.environ.get('OPENROUTER_API_KEY', '')
-
     if not api_key or api_key == 'your_openrouter_api_key_here':
-        return "❌ API key not set. Please add OPENROUTER_API_KEY to your .env file."
+        raise AIError("AI features are not set up yet.")
 
-    # Build messages list
-    if isinstance(prompt_or_messages, list):
-        messages = prompt_or_messages
-    else:
-        messages = [{"role": "user", "content": prompt_or_messages}]
-
-    if system_prompt:
-        messages = [{"role": "system", "content": system_prompt}] + messages
-
-    for model in FREE_MODELS:
+    deadline = time.monotonic() + TOTAL_TIMEOUT
+    for model in get_models():
+        remaining = deadline - time.monotonic()
+        if remaining <= 1:
+            break
         payload = json.dumps({
             "model": model,
-            "messages": messages,
+            "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
         }).encode("utf-8")
-
         req = urllib.request.Request(
             OPENROUTER_API_URL,
             data=payload,
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {api_key}",
-                "HTTP-Referer": "http://localhost:5000",
                 "X-Title": "StudyHub"
             },
             method="POST"
         )
-
         try:
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=min(REQUEST_TIMEOUT, remaining)) as response:
                 data = json.loads(response.read().decode("utf-8"))
-                content = data["choices"][0]["message"]["content"]
-                if content and len(content) > 5:
-                    return content
-        except Exception:
-            continue  # Try next model
+            content = data["choices"][0]["message"]["content"]
+            if content and content.strip():
+                return content
+        except Exception as error:
+            log.warning("AI model %s failed: %s", model, error)
 
-    return "❌ All AI models are currently unavailable. Please try again in a moment."
+    raise AIError("The AI service is unavailable right now. Please try again shortly.")
+
+
+def parse_json(text, opening, closing):
+    """Pull a JSON array or object out of a model reply."""
+    match = re.search(re.escape(opening) + r'.*' + re.escape(closing), text, re.DOTALL)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group())
+    except ValueError:
+        return None
 
 
 def summarize_note(title: str, content: str) -> str:

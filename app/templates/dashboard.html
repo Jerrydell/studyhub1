@@ -146,7 +146,7 @@
         <div>
             <span style="font-size:1.3rem;">✨</span>
             <strong class="ms-2">AI Study Plan Generator</strong>
-            <span class="badge bg-warning text-dark ms-2">Powered by Gemini</span>
+            <span class="badge bg-warning text-dark ms-2">AI-generated</span>
         </div>
         <button class="btn btn-warning btn-sm" id="generate-plan-btn">
             <i class="bi bi-calendar-check"></i> Generate My Study Plan
@@ -156,7 +156,7 @@
         <p class="text-muted mb-3">Let AI create a personalized weekly study plan based on your subjects.</p>
         <div id="plan-loading" class="text-center py-3 d-none">
             <div class="spinner-border text-primary" role="status"></div>
-            <p class="text-muted mt-2">Gemini is building your study plan...</p>
+            <p class="text-muted mt-2">AI is building your study plan...</p>
         </div>
         <div id="plan-result" class="d-none"
              style="background:#f8f9fa; border-left:4px solid #ffc107;
@@ -169,22 +169,10 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/markdown.js') }}"></script>
 <script>
 const csrfToken = "{{ csrf_token() }}";
 
-function renderMarkdown(text) {
-    return text
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        .replace(/^[\*\-] (.+)/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-        .replace(/^\d+\. (.+)/gm, '<li>$1</li>')
-        .replace(/^### (.+)/gm, '<h6 class="mt-3 mb-1">$1</h6>')
-        .replace(/^## (.+)/gm,  '<h5 class="mt-3 mb-1">$1</h5>')
-        .replace(/^# (.+)/gm,   '<h4 class="mt-3 mb-1">$1</h4>')
-        .replace(/\n\n/g, '<br><br>')
-        .replace(/\n/g, '<br>');
-}
 
 document.getElementById('generate-plan-btn').addEventListener('click', async () => {
     document.getElementById('plan-loading').classList.remove('d-none');

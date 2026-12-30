@@ -3,12 +3,14 @@ Application Factory Pattern
 This creates and configures the Flask application
 """
 
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, request, jsonify
+from sqlalchemy.pool import NullPool
+from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config
 from app.extensions import db, login_manager, migrate, csrf
 
 
-def create_app(config_name='default'):
+def create_app(config_name='default', overrides=None):
     """
     Application factory function
     
@@ -20,10 +22,34 @@ def create_app(config_name='default'):
     """
     
     # Create Flask app instance
-    app = Flask(__name__)
+    # public/ is served by Vercel's CDN; Flask serves the same files locally
+    app = Flask(__name__, static_folder='../public/static', static_url_path='/static')
     
     # Load configuration
     app.config.from_object(config[config_name])
+    app.config.update(overrides or {})
+
+    weak_keys = {'dev-secret-key', 'dev-secret-key-change-in-production', 'local-development-only'}
+    if config_name not in ('development', 'testing'):
+        key = app.config.get('SECRET_KEY')
+        if not key or key in weak_keys or len(key) < 32:
+            raise RuntimeError('Set SECRET_KEY to a random value of at least 32 characters.')
+
+    uri = app.config['SQLALCHEMY_DATABASE_URI']
+    if config_name not in ('development', 'testing') and not uri.startswith('postgresql'):
+        raise RuntimeError('Set DATABASE_URL to a PostgreSQL connection string.')
+    if uri.startswith('postgresql'):
+        # prepare_threshold=None is needed behind a transaction-mode pooler such as Neon's
+        options = {'connect_args': {'prepare_threshold': None, 'connect_timeout': 10}}
+        if app.config['DB_NULL_POOL']:
+            options['poolclass'] = NullPool
+        else:
+            options['pool_pre_ping'] = True
+        app.config.setdefault('SQLALCHEMY_ENGINE_OPTIONS', options)
+
+    proxies = app.config['TRUSTED_PROXIES']
+    if proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies)
     
     # Initialize extensions with app
     db.init_app(app)
@@ -42,29 +68,38 @@ def create_app(config_name='default'):
     @login_manager.user_loader
     def load_user(user_id):
         """Load user by ID for Flask-Login session management"""
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
     
     # Register blueprints
     from app.routes import main_bp, auth_bp
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     
+    from app.security import set_security_headers
+    from app.ai_service import AIError
+    app.after_request(set_security_headers)
+
+    @app.errorhandler(AIError)
+    def ai_error(error):
+        return jsonify({'error': str(error), 'result': str(error)}), 503
+
+    @app.errorhandler(413)
+    def too_large(error):
+        flash('That upload is too large. Photos must be under 2MB.', 'warning')
+        return redirect(request.path)
+
     # Register error handlers
     register_error_handlers(app)
     
     # Register custom filters
     register_filters(app)
-    
-    # Create database tables (in development)
-    with app.app_context():
-        db.create_all()
-    
+        
     return app
 
 
 def register_filters(app):
     """Register custom Jinja2 filters"""
-    from datetime import datetime
+    from app.models import utcnow
     
     @app.template_filter('timeago')
     def timeago_filter(dt):
@@ -72,7 +107,7 @@ def register_filters(app):
         if not dt:
             return ''
         
-        now = datetime.utcnow()
+        now = utcnow()
         diff = now - dt
         
         seconds = diff.total_seconds()
