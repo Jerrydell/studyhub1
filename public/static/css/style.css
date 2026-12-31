@@ -138,3 +138,5 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
     .md td:empty { display:none; }
     .md td::before { content:attr(data-label); display:block; font-size:.72rem; font-weight:600; color:var(--muted); }
 }
+.admin-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.25rem; }
+.admin-item { min-width:0; max-width:100%; overflow-wrap:anywhere; }

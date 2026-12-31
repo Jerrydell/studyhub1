@@ -68,7 +68,9 @@ def create_app(config_name='default', overrides=None):
     @login_manager.user_loader
     def load_user(user_id):
         """Load user by ID for Flask-Login session management"""
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        # A suspended account is signed out on its next request
+        return None if user is None or user.is_suspended else user
     
     # Register blueprints
     from app.routes import main_bp, auth_bp

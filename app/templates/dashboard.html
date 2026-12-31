@@ -49,6 +49,12 @@
 </div>
 {% endif %}
 
+{% if new_source %}
+<a class="card card-body mb-4 text-decoration-none" href="{{ url_for('main.library_item', resource_id=new_source.id) }}">
+    <strong>📚 New in the Library</strong><span class="text-muted">{{ new_source.title }}</span>
+</a>
+{% endif %}
+
 <section class="card" id="study-plan-card">
     <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">

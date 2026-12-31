@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from flask import current_app, flash, jsonify, redirect, request
 from flask_login import current_user
 
+from app.admin_tools import ai_daily_limit
 from app.extensions import db
 from app.models import RateLimitHit, utcnow
 
@@ -52,6 +53,17 @@ def _over_limit(key, limit, seconds):
     return over
 
 
+AI_TOTAL = 'ai-total'
+
+
+def ai_requests_last_day():
+    digest = hashlib.sha256(AI_TOTAL.encode()).hexdigest()
+    return RateLimitHit.query.filter(
+        RateLimitHit.key == digest,
+        RateLimitHit.created_at >= utcnow() - timedelta(days=1),
+    ).count()
+
+
 def rate_limit(scope, limit, seconds, by='ip', field=None):
     """Limit POST requests per signed-in user or per IP (optionally plus a form field)."""
     def decorator(view):
@@ -61,8 +73,15 @@ def rate_limit(scope, limit, seconds, by='ip', field=None):
                 who = current_user.get_id() if by == 'user' else request.remote_addr
                 if field:
                     who = f"{who}:{request.form.get(field, '').strip().lower()}"
+                message = None
                 if _over_limit(f'{scope}:{who}', limit, seconds):
                     message = 'Too many attempts. Please wait a few minutes and try again.'
+                elif scope == 'ai':
+                    if _over_limit(f'ai-day:{who}', ai_daily_limit(), 86400):
+                        message = "You have used today's AI requests. Try again tomorrow."
+                    else:
+                        _over_limit(AI_TOTAL, 10**9, 86400)  # counted for the admin overview
+                if message:
                     if by == 'user':
                         return jsonify({'error': message, 'result': message}), 429
                     flash(message, 'warning')

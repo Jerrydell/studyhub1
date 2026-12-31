@@ -2,7 +2,7 @@
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import ExamDate, Note, Subject, utcnow
+from app.models import ExamDate, Resource, Note, Subject, utcnow
 from app.routes import main_bp
 
 
@@ -47,6 +47,8 @@ def dashboard():
 
     return render_template(
         'dashboard.html',
+        new_source=Resource.query.filter(Resource.is_published.is_(True))
+        .order_by(Resource.updated_at.desc()).first(),
         next_exam=next_exam,
         days_left=(next_exam.exam_date.date() - now.date()).days if next_exam else None,
         title='Dashboard',

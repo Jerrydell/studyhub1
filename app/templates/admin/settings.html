@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% block admin %}
+<div class="card"><div class="card-body">
+<h2 class="h4">AI limit</h2>
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="limit">AI requests each user may make in 24 hours</label>
+    <input class="form-control mb-2" id="limit" name="ai_daily_limit" type="number" min="1" max="500" value="{{ ai_limit }}" required>
+    <p class="small text-muted">Your OpenRouter account has its own daily limit, shared by everyone.</p>
+    <button class="btn btn-primary">Save</button>
+</form>
+</div></div>
+{% endblock %}

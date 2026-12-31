@@ -39,7 +39,7 @@ def user_stats(user):
 
 def leaderboard_entries(viewer_id):
     """Ranked entries for users who chose to take part."""
-    rows = _stats_query().filter(User.leaderboard_opt_in.is_(True)).all()
+    rows = _stats_query().filter(User.leaderboard_opt_in.is_(True), User.is_suspended.is_(False)).all()
     entries = [{**_entry(row), 'is_me': row.id == viewer_id} for row in rows]
     entries.sort(key=lambda e: (-e['score'], e['username'].lower()))
     for rank, entry in enumerate(entries, start=1):

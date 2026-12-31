@@ -76,6 +76,10 @@ def login():
             flash('Invalid email or password. Please try again.', 'danger')
             return redirect(url_for('auth.login'))
         
+        if user.is_suspended:
+            flash('This account is suspended. Please contact the StudyHub team.', 'danger')
+            return redirect(url_for('auth.login'))
+
         # Log user in (creates session)
         login_user(user, remember=form.remember_me.data)
         

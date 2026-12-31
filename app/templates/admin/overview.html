@@ -1,0 +1,8 @@
+{% extends "admin/layout.html" %}
+{% block admin %}
+<div class="row g-3">
+    {% for label, value in stats.items() %}
+    <div class="col-6 col-md-4"><div class="tint p-3 h-100"><div class="h2 mb-0">{{ value }}</div>{{ label }}</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

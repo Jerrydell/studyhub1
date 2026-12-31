@@ -9,6 +9,17 @@ password for anyone who knew the account's address.
 Group members can read notes shared with their group and use the study tools on them
 (AI, flashcards, mind map, export). Only the owner can change a note.
 
+## Admin panel
+
+Set the first owner with SQL (register the account first):
+
+```sql
+UPDATE users SET role = 'owner' WHERE lower(email) = lower('you@example.com');
+```
+
+The owner appoints and removes admins at `/admin/users`. Admins publish sources, send
+announcements, suspend students and set the daily AI limit.
+
 ## Run locally
 
 Python 3.12.

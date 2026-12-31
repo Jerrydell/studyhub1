@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+{% block admin %}
+<div class="card"><div class="card-body">
+<h2 class="h4">{{ 'Edit source' if resource else 'New source' }}</h2>
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="title">Title</label>
+    <input class="form-control mb-3" id="title" name="title" maxlength="200" required value="{{ data.title }}">
+    <label class="form-label" for="subject">Subject</label>
+    <input class="form-control mb-3" id="subject" name="subject" maxlength="100" required value="{{ data.subject }}" placeholder="e.g. Biology">
+    <label class="form-label" for="url">Link (optional)</label>
+    <input class="form-control mb-3" id="url" name="url" type="url" maxlength="500" value="{{ data.url }}" placeholder="https://">
+    <label class="form-label" for="body">Written note (optional, Markdown works)</label>
+    <textarea class="form-control mb-3" id="body" name="body" rows="10">{{ data.body }}</textarea>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="is_published" name="is_published" value="1" {% if data.is_published %}checked{% endif %}>
+        <label class="form-check-label" for="is_published">Publish so students can see it</label>
+    </div>
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('main.admin_sources') }}">Cancel</a>
+</form>
+</div></div>
+{% endblock %}

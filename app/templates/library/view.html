@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.title }} - StudyHub{% endblock %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.library') }}">← Library</a>
+<h1>{{ resource.title }}</h1>
+<p class="text-muted">{{ resource.subject|subject_emoji }} {{ resource.subject }}</p>
+{% if resource.url %}<p><a class="btn btn-primary" href="{{ resource.url }}" target="_blank" rel="noopener noreferrer">Open link ↗</a></p>{% endif %}
+{% if resource.body %}<div class="note-content" data-markdown>{{ resource.body }}</div>{% endif %}
+{% endblock %}

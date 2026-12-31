@@ -1,0 +1,15 @@
+{% extends "admin/layout.html" %}
+{% block admin %}
+<div class="card"><div class="card-body">
+<h2 class="h4">📣 Send an announcement</h2>
+<p class="text-muted">It appears in every user's notifications.</p>
+<form method="POST" data-confirm="Send this to all users?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="title">Title</label>
+    <input class="form-control mb-3" id="title" name="title" maxlength="100" required>
+    <label class="form-label" for="message">Message</label>
+    <textarea class="form-control mb-3" id="message" name="message" maxlength="300" rows="3" required></textarea>
+    <button class="btn btn-primary">Send</button>
+</form>
+</div></div>
+{% endblock %}

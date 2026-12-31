@@ -17,10 +17,25 @@ class User(UserMixin, db.Model):
     bio = db.Column(db.String(200), default='', nullable=False)
     profile_photo = db.Column(db.Text)
     leaderboard_opt_in = db.Column(db.Boolean, default=False, nullable=False)
+    # 'student', 'admin' or 'owner'. The owner is set with SQL, never through the app.
+    role = db.Column(db.String(10), default='student', server_default='student', nullable=False)
+    is_suspended = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
+
+    __table_args__ = (
+        db.CheckConstraint("role IN ('student', 'admin', 'owner')", name='ck_users_role'),
+    )
 
     subjects = db.relationship('Subject', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     exam_dates = db.relationship('ExamDate', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     notifications = db.relationship('Notification', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+
+    @property
+    def is_owner(self):
+        return self.role == 'owner'
+
+    @property
+    def is_admin(self):
+        return self.role in ('admin', 'owner')
 
     @property
     def initials(self):

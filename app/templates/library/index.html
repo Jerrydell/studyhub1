@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Library - StudyHub{% endblock %}
+{% block content %}
+<h1 class="mb-3">📚 Library</h1>
+<form class="row g-2 mb-4" role="search">
+    <div class="col-12 col-md-6"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search sources" aria-label="Search sources"></div>
+    <div class="col-8 col-md-4"><select class="form-select" name="subject" aria-label="Subject">
+        <option value="">All subjects</option>
+        {% for s in subjects %}<option value="{{ s }}" {% if s == subject %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></div>
+    <div class="col-4 col-md-2"><button class="btn btn-primary w-100">Find</button></div>
+</form>
+<div class="row g-3">
+    {% for r in resources %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <a class="tile tint" href="{{ url_for('main.library_item', resource_id=r.id) }}">
+            <span class="emoji" aria-hidden="true">{{ r.subject|subject_emoji }}</span>
+            <strong class="d-block">{{ r.title }}</strong><small>{{ r.subject }}</small>
+        </a>
+    </div>
+    {% else %}
+    <div class="col-12"><div class="card empty"><span class="emoji">🌱</span>Nothing here yet.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}
