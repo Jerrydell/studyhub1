@@ -852,3 +852,50 @@ main { animation: fadeUp 0.3s ease; }
     h2 { font-size: 1.25rem !important; }
     .badge { font-size: 0.68rem !important; }
 }
+
+/* ============================================================
+   HEADER LAYOUT: never wider than the screen
+   Top line: logo, then bell, account and dark mode.
+   Menu: its own line on wide screens, a drop-down panel on smaller ones.
+   ============================================================ */
+.nav-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0 auto;
+    padding: 0;
+    list-style: none;
+}
+.nav-tools .dropdown-menu { position: absolute; right: 0; left: auto; }
+.nav-username {
+    font-size: 0.82rem;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.navbar-toggler { margin-left: 0.35rem; }
+.navbar-brand { margin-right: 0.5rem; }
+.navbar:not(:has(.nav-tools)) .navbar-toggler { margin-left: auto; }
+.nav-search form { margin: 0.35rem 0; }
+.nav-search input { flex: 1; min-width: 0; }
+
+@media (max-width: 1199.98px) {
+    /* A long menu scrolls inside itself on short screens */
+    .navbar-collapse.show { max-height: calc(100vh - 70px); overflow-y: auto; }
+}
+@media (min-width: 1200px) {
+    .navbar:has(.nav-tools) > .container { flex-wrap: wrap; }
+    .navbar:has(.nav-tools) .navbar-collapse { flex-basis: 100% !important; order: 3; margin-top: 0.25rem; }
+    .navbar:has(.nav-tools) .navbar-nav { flex-wrap: wrap; width: 100%; }
+    .nav-search { margin-left: auto; }
+    .nav-search form { margin: 0; }
+}
+@media (max-width: 575.98px) {
+    .nav-username, .navbar-brand span { display: none; }
+    .navbar-brand { font-size: 0.95rem !important; margin-right: 0; }
+    .nav-tools { gap: 0; }
+    .nav-tools .nav-link { padding: 5px 6px !important; }
+    .nav-tools .dropdown-toggle::after { display: none; }
+    .navbar-toggler { padding: 0.25rem 0.35rem; margin-left: 0.15rem; font-size: 1rem; }
+}
