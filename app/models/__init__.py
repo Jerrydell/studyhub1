@@ -2,6 +2,7 @@
 
 from app.models.admin import AdminAction, AppSetting, Resource
 from app.models.base import utcnow
+from app.models.competition import Competition, CompetitionEntry
 from app.models.content import Note, Subject
 from app.models.exam import ExamDate
 from app.models.platform import (
@@ -13,6 +14,7 @@ from app.models.system import RateLimitHit
 from app.models.user import User
 
 __all__ = [
+    'Competition', 'CompetitionEntry',
     'AIRequest', 'Announcement', 'Category', 'PaperImage', 'PastPaper', 'Report',
     'Quiz', 'QuizAttempt', 'QuizQuestion', 'group_resources',
     'AdminAction', 'AppSetting', 'Resource',

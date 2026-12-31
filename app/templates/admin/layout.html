@@ -5,7 +5,8 @@
     <h1 class="m-0">🛠️ {% block heading %}Admin{% endblock %}</h1>
     <div class="page-actions">{% block action %}{% endblock %}</div>
 </div>
-<nav class="admin-tabs" aria-label="Admin sections">
+<button class="btn btn-outline-primary w-100 mb-2 d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#admin-sections" aria-expanded="false" aria-controls="admin-sections">☰ Admin sections</button>
+<nav class="admin-tabs collapse d-md-flex" id="admin-sections" aria-label="Admin sections">
     {% for endpoints, icon, label in [(['admin_home'],'speedometer2','Overview'), (['admin_users','admin_user'],'people','Users'), (['admin_content','admin_sources','admin_source','admin_source_send'],'collection','Content'), (['admin_papers','admin_paper'],'file-earmark-text','Past papers'), (['admin_quizzes','admin_quiz','admin_quiz_draft'],'patch-question','Quizzes'), (['admin_ai'],'stars','AI'), (['admin_announcements'],'megaphone','Announce'), (['admin_reports'],'flag','Reports'), (['admin_log'],'clock-history','Activity'), (['admin_settings'],'sliders','Settings'), (['admin_backup'],'cloud-download','Backup')] %}
     {% if label != 'Backup' or current_user.is_owner %}
     <a class="{{ 'active' if request.endpoint and request.endpoint.split('.')[-1] in endpoints }}" href="{{ url_for('main.' ~ endpoints[0]) }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>

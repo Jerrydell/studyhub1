@@ -8,7 +8,7 @@ AI_FEATURES = {
     'ai_improve': 'Note suggestions', 'ai_chat': 'Chat with a note', 'ai_study_plan': 'Study plan',
     'generate_flashcards': 'Flashcards', 'generate_mindmap': 'Mind maps',
     'ai_suggest_exams': 'Exam suggestions', 'ai_generate_note': 'AI note generator',
-    'ai_chat_followup': 'Follow-up chat',
+    'ai_chat_followup': 'Follow-up chat', 'competition_draft': 'Competition drafts',
 }
 LEVELS = {'jhs': 'Junior High', 'shs': 'SHS / WASSCE', 'tertiary': 'Tertiary'}
 LENGTHS = {'short': 'Short', 'medium': 'Medium', 'detailed': 'Detailed'}

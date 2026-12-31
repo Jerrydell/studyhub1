@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Privacy - StudyHub{% endblock %}
+{% block content %}
+<h1>Privacy notice</h1>
+<div class="card card-body">
+<h2 class="h5">What we keep</h2><p>Your name, email, password (stored only as a one-way hash), profile photo, notes, exam dates, scores and reports.</p>
+<h2 class="h5">AI tools</h2><p>When you use an AI tool, the text involved is sent to OpenRouter and the model provider it chooses. Some free models may keep or learn from it. Don’t put personal or secret information in text you send to AI.</p>
+<h2 class="h5">What others can see</h2><p>Group members see notes you share. Competition players and hosts see your username, score and time. The leaderboard shows you only if you join it.</p>
+<h2 class="h5">Services we use</h2><p>Vercel hosts the site, Neon stores the database, Cloudinary stores past-paper images, and an email provider sends reset links.</p>
+<h2 class="h5">Admins</h2><p>Admins can manage accounts and see usage counts, but the admin panel does not show your private notes.</p>
+<h2 class="h5">Deleting your data</h2><p class="mb-0">Send a request with <a href="{{ url_for('main.report') }}">Report a problem</a>.</p>
+</div>
+{% endblock %}

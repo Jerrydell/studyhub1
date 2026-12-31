@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Host a quiz - StudyHub{% endblock %}
+{% from "_questions.html" import block, editor_script %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.competitions') }}">← Compete</a>
+<h1>🏁 Host a quiz</h1>
+{% set blank = {'prompt': '', 'options': ['', '', '', ''], 'correct': 0, 'explanation': ''} %}
+{% set shown = questions or [blank] %}
+<details class="card card-body mb-3" {% if not questions %}open{% endif %}>
+    <summary><strong>✨ Draft the questions with AI</strong></summary>
+    <form method="POST" action="{{ url_for('main.competition_draft') }}" class="row g-2 mt-1">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-12 col-md"><input class="form-control" name="topic" maxlength="200" required placeholder="Topic, e.g. Photosynthesis" aria-label="Topic"></div>
+        <div class="col-7 col-md-3"><select class="form-select" name="number" aria-label="Number of questions"><option value="5">5 questions</option><option value="10">10 questions</option></select></div>
+        <div class="col-5 col-md-auto"><button class="btn btn-primary w-100">Draft</button></div>
+    </form>
+</details>
+<form method="POST" action="{{ url_for('main.host_quiz') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card card-body mb-3"><div class="row g-3">
+        <div class="col-12 col-md-8"><label class="form-label" for="title">Quiz title</label><input class="form-control" id="title" name="title" maxlength="200" required value="{{ data.title }}"></div>
+        <div class="col-12 col-md-4"><label class="form-label" for="hours">Open for</label><select class="form-select" id="hours" name="hours">{% for k, v in durations.items() %}<option value="{{ k }}" {% if k == data.hours %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    </div></div>
+    <input type="hidden" name="count" id="count" value="{{ shown|length }}">
+    <div id="questions">{% for q in shown %}{{ block(loop.index0, q) }}{% endfor %}</div>
+    <template id="blank">{{ block('__i__', blank) }}</template>
+    <button type="button" class="btn btn-outline-primary w-100 mb-3" id="add">+ Add question</button>
+    <div class="save-bar"><button class="btn btn-primary">Create competition</button></div>
+</form>
+{{ editor_script() }}
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="page-head"><h1 class="m-0">🎯 Quizzes</h1></div>
+<nav class="segmented" aria-label="Quiz type">
+    <a class="{{ 'active' if request.endpoint == 'main.quizzes' }}" href="{{ url_for('main.quizzes') }}">Practice</a>
+    <a class="{{ 'active' if request.endpoint == 'main.competitions' }}" href="{{ url_for('main.competitions') }}">Compete</a>
+</nav>

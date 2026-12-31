@@ -45,6 +45,10 @@ class User(UserMixin, db.Model):
     def unread_notifications_count(self):
         return self.notifications.filter_by(is_read=False).count()
 
+    def get_id(self):
+        # Part of the password hash, so a changed password ends older sessions
+        return f'{self.id}:{self.password_hash[-12:]}'
+
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 

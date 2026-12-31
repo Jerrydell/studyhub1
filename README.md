@@ -33,6 +33,17 @@ Admins set the AI level, length, teaching style, models, limits and features at 
 Maths and chemistry are written in LaTeX and drawn with KaTeX. The owner can download academic
 content at `/admin/backup`; use Neon's restore tools for the whole database.
 
+## Quiz competitions
+
+Students host quizzes at `/compete`, share a six-character code or link, and others get one attempt
+before the deadline. Answers are revealed when it closes.
+
+## Password reset email
+
+Set `MAIL_SERVER`, `MAIL_USERNAME`, `MAIL_PASSWORD` (and optionally `MAIL_PORT`, `MAIL_FROM`,
+`APP_URL`). The "Forgot password?" link appears only when these are set. For Gmail use
+`smtp.gmail.com`, port 587 and an app password.
+
 ## Run locally
 
 Python 3.12.

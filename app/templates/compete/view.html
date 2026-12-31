@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} - StudyHub{% endblock %}
+{% block content %}
+{% set link = url_for('main.competition', code=item.code, _external=True) %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.competitions') }}">← Compete</a>
+<section class="hero mb-3">
+    <p class="mb-1">{{ '🟢 Closes in ' ~ item.closes_in if item.is_open else '🏁 Closed' }} · {{ item.questions|length }} questions · hosted by {{ item.host.username }}</p>
+    <h2 class="mb-3">{{ item.title }}</h2>
+    {% if is_host %}
+    {% elif mine and mine.removed %}<p class="mb-0">The host removed you from this competition.</p>
+    {% elif mine and mine.finished_at %}<p class="mb-0">Your score: <strong>{{ mine.score }}/{{ item.questions|length }}</strong> in {{ mine.seconds }} seconds</p>
+    {% elif item.is_open %}
+        <a class="btn btn-warning btn-lg" href="{{ url_for('main.play_competition', code=item.code) }}">{{ 'Resume' if mine else 'Start now' }}</a>
+        <p class="small mt-2 mb-0">One attempt. Your time counts from the moment you start.</p>
+    {% endif %}
+</section>
+{% if item.is_open %}
+<div class="card card-body mb-3 text-center">
+    <small class="text-muted">Invite code</small>
+    <div class="invite-code">{{ item.code }}</div>
+    <div class="quick mb-0">
+        <button type="button" class="btn btn-outline-primary" data-copy="{{ link }}">Copy link</button>
+        <a class="btn btn-success" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ ('Join my StudyHub quiz "' ~ item.title ~ '" with code ' ~ item.code ~ ': ' ~ link)|urlencode }}">Share on WhatsApp</a>
+    </div>
+</div>
+{% endif %}
+<h2 class="h4">🏆 Scoreboard</h2>
+{% if playing %}<p class="text-muted">{{ playing }} still playing</p>{% endif %}
+<ol class="list-group mb-3">
+    {% for e in board %}
+    <li class="list-group-item d-flex align-items-center gap-2 {{ 'me' if e.user_id == current_user.id }}">
+        <span class="rank">{{ ['🥇','🥈','🥉'][loop.index0] if loop.index <= 3 else loop.index }}</span>
+        <span class="flex-grow-1 text-break">{{ e.player.username }}</span>
+        <span class="text-nowrap"><strong>{{ e.score }}/{{ item.questions|length }}</strong> <small class="text-muted">{{ e.seconds }}s</small></span>
+        {% if is_host or current_user.is_admin %}<form method="POST" action="{{ url_for('main.remove_player', code=item.code, entry_id=e.id) }}" data-confirm="Remove {{ e.player.username }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary" aria-label="Remove {{ e.player.username }}">✕</button></form>{% endif %}
+    </li>
+    {% else %}<li class="list-group-item text-muted">No scores yet.</li>{% endfor %}
+</ol>
+{% if is_host or not item.is_open %}
+<details class="card card-body mb-3"><summary><strong>Questions and answers</strong></summary>
+    {% for q in item.questions %}
+    <div class="mt-3"><strong data-math>{{ loop.index }}. {{ q.prompt }}</strong>
+        <div class="tint tint-mint p-2 mt-1" data-math>✅ {{ q.options[q.correct] }}</div>
+        {% if mine and mine.answers and mine.answers[loop.index0] != q.correct and mine.answers[loop.index0] in (0,1,2,3) %}<div class="tint tint-coral p-2 mt-1" data-math>Your answer: {{ q.options[mine.answers[loop.index0]] }}</div>{% endif %}
+        {% if q.explanation %}<small class="text-muted" data-math>{{ q.explanation }}</small>{% endif %}</div>
+    {% endfor %}
+</details>
+{% else %}<p class="text-muted">Correct answers appear when the competition closes.</p>{% endif %}
+<div class="d-flex flex-wrap gap-2">
+    {% if is_host or current_user.is_admin %}
+    {% if item.is_open %}<form method="POST" action="{{ url_for('main.end_competition', code=item.code) }}" data-confirm="End the competition now?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-warning">End now</button></form>{% endif %}
+    <form method="POST" action="{{ url_for('main.delete_competition', code=item.code) }}" data-confirm="Delete this competition and its scores?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger">Delete</button></form>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('main.report', page=request.path) }}">🚩 Report</a>
+</div>
+{% endblock %}

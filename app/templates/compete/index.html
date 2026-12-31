@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Compete - StudyHub{% endblock %}
+{% block content %}
+{% include "quizzes/_tabs.html" %}
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6"><form method="POST" action="{{ url_for('main.join_competition') }}" class="card card-body h-100">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="h5">🔑 Join with a code</h2>
+        <div class="d-flex gap-2"><input class="form-control code-input" name="code" maxlength="8" required placeholder="ABC234" aria-label="Competition code" autocapitalize="characters" autocomplete="off">
+        <button class="btn btn-primary">Join</button></div>
+    </form></div>
+    <div class="col-12 col-md-6"><div class="card card-body h-100"><h2 class="h5">🏁 Host your own</h2>
+        <p class="text-muted mb-2">Write questions, invite friends and see who wins.</p>
+        <a class="btn btn-warning" href="{{ url_for('main.host_quiz') }}">Host a quiz</a></div></div>
+</div>
+{% for heading, list in [('Quizzes you host', hosted), ('Quizzes you joined', joined)] %}
+{% if list %}
+<h2 class="h4">{{ heading }}</h2>
+<div class="list-group mb-4">
+    {% for c in list %}<a class="list-group-item list-group-item-action d-flex justify-content-between gap-2 py-3" href="{{ url_for('main.competition', code=c.code) }}">
+        <span><strong class="d-block">{{ c.title }}</strong><small class="text-muted">Code {{ c.code }}</small></span>
+        <small class="text-nowrap">{{ '🟢 ' ~ c.closes_in ~ ' left' if c.is_open else '🏁 Closed' }}</small></a>{% endfor %}
+</div>
+{% endif %}
+{% endfor %}
+{% if not hosted and not joined %}<div class="card empty"><span class="emoji">🏆</span>Host your first quiz or join a friend’s.</div>{% endif %}
+{% endblock %}

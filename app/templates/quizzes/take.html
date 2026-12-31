@@ -3,7 +3,7 @@
 {% block content %}
 <a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.quizzes') }}">← Quizzes</a>
 <h1>{{ quiz.title }}</h1>
-<form method="POST">
+<form method="POST" data-quiz>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% for q in quiz.questions %}
     <fieldset class="card card-body mb-3">

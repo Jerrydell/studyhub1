@@ -23,4 +23,6 @@
 {% else %}
 <div class="card empty"><span class="emoji">🎯</span>No quizzes yet. Create the first one.</div>
 {% endfor %}
+{% if competitions %}<h2 class="h5 mt-4">Student competitions</h2>
+<div class="list-group">{% for c in competitions %}<a class="list-group-item list-group-item-action d-flex justify-content-between gap-2" href="{{ url_for('main.competition', code=c.code) }}"><span>{{ c.title }} <small class="text-muted">by {{ c.host.username }}</small></span><small class="text-nowrap">{{ 'Open' if c.is_open else 'Closed' }}</small></a>{% endfor %}</div>{% endif %}
 {% endblock %}

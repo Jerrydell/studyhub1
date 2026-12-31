@@ -1,10 +1,11 @@
 """Auth routes."""
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, session
 from flask_login import login_user, logout_user, login_required, current_user
 from app.extensions import db
 from app.forms import RegistrationForm, LoginForm
 from app.models import User
 from app.security import is_safe_path, rate_limit
+from app.mailer import mail_configured
 from app.routes import auth_bp
 from app.settings_store import get_setting
 
@@ -92,14 +93,15 @@ def login():
         flash(f'Welcome back, {user.username}!', 'success')
         
         # Redirect to next page if exists, otherwise dashboard
-        next_page = request.args.get('next')
+        next_page = request.args.get('next') or session.pop('after_login', None)
         if not is_safe_path(next_page):
             # Only redirect within this site
             next_page = url_for('main.dashboard')
         
         return redirect(next_page)
     
-    return render_template('auth/login.html', form=form, title='Login')
+    return render_template('auth/login.html', form=form, title='Login',
+                           can_reset=mail_configured())
 
 
 @auth_bp.route('/logout', methods=['POST'])

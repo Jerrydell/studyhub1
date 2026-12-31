@@ -17,6 +17,12 @@
     {% endif %}
 </section>
 
+<div class="shortcuts mb-4">
+    {% for endpoint, emoji, label in [('main.ai_generate_note','✨','AI note'), ('main.host_quiz','🏁','Host quiz'), ('main.papers','📄','Past questions'), ('main.pomodoro','⏱️','Focus timer')] %}
+    <a href="{{ url_for(endpoint) }}"><span aria-hidden="true">{{ emoji }}</span>{{ label }}</a>
+    {% endfor %}
+</div>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 m-0">Your subjects</h2>
     <a href="{{ url_for('main.create_subject') }}" class="btn btn-primary btn-sm">Add subject</a>

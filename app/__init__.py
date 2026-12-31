@@ -68,7 +68,10 @@ def create_app(config_name='default', overrides=None):
     @login_manager.user_loader
     def load_user(user_id):
         """Load user by ID for Flask-Login session management"""
-        user = db.session.get(User, int(user_id))
+        number, _, fingerprint = str(user_id).partition(':')
+        user = db.session.get(User, int(number)) if number.isdigit() else None
+        if user is not None and user.password_hash[-12:] != fingerprint:
+            return None
         # A suspended account is signed out on its next request
         return None if user is None or user.is_suspended else user
     

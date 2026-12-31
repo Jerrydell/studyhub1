@@ -168,3 +168,24 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
 [data-math] > span, .md span:has(> .katex) { max-width:100%; }
 .katex-display { margin:.75em 0; overflow-x:auto; overflow-y:hidden; }
 .item-row form.d-flex .form-control { min-width:0; }
+
+/* Shortcuts, competitions and interactions */
+.shortcuts { display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; }
+.shortcuts a { display:flex; flex-direction:column; align-items:center; gap:.25rem; padding:.75rem .25rem; border-radius:16px; background:var(--surface); border:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:.75rem; font-weight:500; text-align:center; }
+.shortcuts a span { font-size:1.5rem; }
+.shortcuts a:hover, .shortcuts a:focus-visible { border-color:var(--violet); background:var(--tint-violet); color:var(--ink); }
+.segmented { display:flex; gap:.25rem; padding:.25rem; margin-bottom:1rem; border-radius:999px; background:var(--tint-violet); max-width:22rem; }
+.segmented a { flex:1; padding:.5rem; border-radius:999px; text-align:center; text-decoration:none; color:var(--muted); font-weight:600; }
+.segmented a.active { background:var(--surface); color:var(--link); }
+.invite-code { font-family:'Bricolage Grotesque',system-ui,sans-serif; font-size:2.5rem; font-weight:800; letter-spacing:.3rem; margin:.25rem 0 .75rem; }
+.code-input { text-transform:uppercase; letter-spacing:.2rem; min-width:0; }
+.rank { width:2rem; text-align:center; font-weight:700; }
+.list-group-item.me { background:var(--tint-violet); }
+.is-busy { pointer-events:none; opacity:.7; }
+.is-busy::after { content:''; width:1em; height:1em; margin-left:.4rem; display:inline-block; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.app-toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:2000; padding:.6rem 1.1rem; border-radius:999px; background:var(--ink); color:var(--paper); font-weight:500; }
+.quiz-progress { position:sticky; top:64px; z-index:5; padding:.5rem 0; background:var(--paper); }
+.quiz-progress .progress { height:8px; margin-top:.25rem; }
+@media (min-width:768px) { .shortcuts { max-width:36rem; } .admin-tabs.collapse { display:flex !important; } }
+@media (max-width:767.98px) { .admin-tabs.collapse:not(.show) { display:none; } .admin-tabs.collapsing, .admin-tabs.collapse.show { display:grid; } }

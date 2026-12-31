@@ -11,7 +11,7 @@ from app.ai_service import AIError, call_ai, parse_json
 from app.charts import daily_counts
 from app.extensions import db
 from app.models import (
-    AdminAction, Note, Notification, Quiz, QuizAttempt, QuizQuestion, Resource,
+    AdminAction, Competition, Note, Notification, Quiz, QuizAttempt, QuizQuestion, Resource,
     StudyGroup, User, group_members, group_resources
 )
 from app.quiz_tools import MAX_QUESTIONS, clean_question, questions_from_ai, questions_from_form
@@ -224,7 +224,8 @@ def admin_source_send(resource_id):
 @admin_required
 def admin_quizzes():
     return render_template('admin/quizzes.html',
-                           quizzes=Quiz.query.order_by(Quiz.updated_at.desc()).all())
+                           quizzes=Quiz.query.order_by(Quiz.updated_at.desc()).all(),
+                           competitions=Competition.query.order_by(Competition.id.desc()).limit(30).all())
 
 
 def _quiz_form(quiz, data, questions):

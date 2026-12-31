@@ -1,0 +1,31 @@
+{% macro block(i, q) %}
+<fieldset class="card card-body mb-3 question">
+    <div class="d-flex justify-content-between align-items-center mb-2"><strong>Question</strong>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-remove>Remove</button></div>
+    <textarea class="form-control mb-2" name="q{{ i }}-prompt" rows="2" maxlength="500" placeholder="Question" aria-label="Question">{{ q.prompt }}</textarea>
+    <p class="small text-muted mb-1">Select the circle beside the correct answer.</p>
+    {% for n in range(4) %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <input class="form-check-input m-0 flex-shrink-0" type="radio" name="q{{ i }}-correct" value="{{ n }}" {% if q.correct == n %}checked{% endif %} aria-label="Answer {{ 'ABCD'[n] }} is correct">
+        <input class="form-control" name="q{{ i }}-option{{ n }}" maxlength="200" value="{{ q.options[n] }}" placeholder="Answer {{ 'ABCD'[n] }}" aria-label="Answer {{ 'ABCD'[n] }}">
+    </div>
+    {% endfor %}
+    <input class="form-control" name="q{{ i }}-explanation" maxlength="500" value="{{ q.explanation }}" placeholder="Explanation (optional)" aria-label="Explanation">
+</fieldset>
+{% endmacro %}
+
+{% macro editor_script() %}
+<script>
+(() => {
+    const list = document.getElementById('questions'), count = document.getElementById('count');
+    document.getElementById('add').addEventListener('click', () => {
+        const i = Number(count.value);
+        list.insertAdjacentHTML('beforeend', document.getElementById('blank').innerHTML.replaceAll('__i__', i));
+        count.value = i + 1;
+    });
+    list.addEventListener('click', event => {
+        if (event.target.closest('[data-remove]')) event.target.closest('.question').remove();
+    });
+})();
+</script>
+{% endmacro %}

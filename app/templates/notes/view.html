@@ -112,37 +112,18 @@
 </div>
 
 <!-- Action Buttons -->
-<div class="d-flex gap-2 mb-4 flex-wrap">
-    {% if is_owner %}
-    <a href="{{ url_for('main.edit_note', note_id=note.id) }}" class="btn btn-primary">
-        <i class="bi bi-pencil"></i> Edit Note
-    </a>
-    {% endif %}
-    <a href="{{ url_for('main.flashcards', note_id=note.id) }}" class="btn btn-warning">
-        <i class="bi bi-card-text"></i> Flashcards
-    </a>
-    <a href="{{ url_for('main.mindmap', note_id=note.id) }}" class="btn btn-info text-white">
-        <i class="bi bi-diagram-3"></i> Mind Map
-    </a>
-    <a href="{{ url_for('main.export_note_pdf', note_id=note.id) }}" class="btn btn-danger">
-        <i class="bi bi-file-earmark-pdf"></i> Export PDF
-    </a>
-    {% if is_owner %}
-    <div class="d-flex align-items-center gap-2 ms-2">
-        <label class="text-muted small mb-0">🎨 Color:</label>
-        <input type="color" id="note-color-picker" value="{{ note.color or '#ffffff' }}"
-               onchange="updateNoteColor(this.value)"
-               style="width:40px; height:35px; border:none; cursor:pointer; border-radius:6px;">
-    </div>
-    <a href="{{ url_for('main.view_subject', subject_id=note.subject.id) }}"
-       class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Back to {{ note.subject.name }}
-    </a>
-    <a href="{{ url_for('main.subjects') }}" class="btn btn-outline-secondary">
-        <i class="bi bi-grid"></i> All Subjects
-    </a>
-    {% endif %}
+<div class="shortcuts mb-3">
+    {% if is_owner %}<a href="{{ url_for('main.edit_note', note_id=note.id) }}"><span aria-hidden="true">✏️</span>Edit</a>{% endif %}
+    <a href="{{ url_for('main.flashcards', note_id=note.id) }}"><span aria-hidden="true">🃏</span>Flashcards</a>
+    <a href="{{ url_for('main.mindmap', note_id=note.id) }}"><span aria-hidden="true">🧠</span>Mind map</a>
+    <a href="{{ url_for('main.export_note_pdf', note_id=note.id) }}"><span aria-hidden="true">📄</span>PDF</a>
 </div>
+{% if is_owner %}
+<div class="d-flex align-items-center gap-2 mb-3">
+    <label class="text-muted small" for="note-color-picker">Note colour</label>
+    <input type="color" class="form-control form-control-color" id="note-color-picker" value="{{ note.color or '#ffffff' }}" onchange="updateNoteColor(this.value)">
+</div>
+{% endif %}
 
 <!-- Progress Tracker -->
 {% if is_owner %}

@@ -20,6 +20,11 @@ def guidelines():
     return render_template('guidelines.html', title='How to Use StudyHub')
 
 
+@main_bp.route('/privacy')
+def privacy():
+    return render_template('privacy.html')
+
+
 @main_bp.route('/dashboard')
 @login_required
 def dashboard():
