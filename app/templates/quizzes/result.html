@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Result - StudyHub{% endblock %}
+{% block content %}
+{% set percent = (score * 100 / results|length)|round|int %}
+<section class="hero mb-4 text-center">
+    <div class="display-4">{{ '🎉' if percent >= 80 else '👍' if percent >= 50 else '💪' }}</div>
+    <h2>{{ score }} out of {{ results|length }}</h2>
+    <p class="mb-3">{{ quiz.title }}</p>
+    <a class="btn btn-warning" href="{{ url_for('main.take_quiz', quiz_id=quiz.id) }}">Try again</a>
+    <a class="btn btn-light" href="{{ url_for('main.quizzes') }}">All quizzes</a>
+</section>
+{% for q, answer in results %}
+<div class="card card-body mb-3">
+    <strong>{{ loop.index }}. {{ q.prompt }}</strong>
+    {% if answer == q.correct %}
+    <div class="tint tint-mint p-2 mt-2">✅ {{ q.options[answer] }}</div>
+    {% else %}
+    {% if answer in (0, 1, 2, 3) %}<div class="tint tint-coral p-2 mt-2">❌ Your answer: {{ q.options[answer] }}</div>{% endif %}
+    <div class="tint tint-mint p-2 mt-2">✅ Correct: {{ q.options[q.correct] }}</div>
+    {% endif %}
+    {% if q.explanation %}<p class="small text-muted mt-2 mb-0">{{ q.explanation }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

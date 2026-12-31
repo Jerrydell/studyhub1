@@ -1,0 +1,67 @@
+{% extends "admin/layout.html" %}
+{% block heading %}{{ 'Edit quiz' if quiz else 'New quiz' }}{% endblock %}
+{% block admin %}
+{% macro block(i, q) %}
+<fieldset class="card card-body mb-3 question">
+    <div class="d-flex justify-content-between align-items-center mb-2"><strong>Question</strong>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-remove>Remove</button></div>
+    <textarea class="form-control mb-2" name="q{{ i }}-prompt" rows="2" maxlength="500" placeholder="Question" aria-label="Question">{{ q.prompt }}</textarea>
+    <p class="small text-muted mb-1">Select the circle beside the correct answer.</p>
+    {% for n in range(4) %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <input class="form-check-input m-0 flex-shrink-0" type="radio" name="q{{ i }}-correct" value="{{ n }}" {% if q.correct == n %}checked{% endif %} aria-label="Answer {{ 'ABCD'[n] }} is correct">
+        <input class="form-control" name="q{{ i }}-option{{ n }}" maxlength="200" value="{{ q.options[n] }}" placeholder="Answer {{ 'ABCD'[n] }}" aria-label="Answer {{ 'ABCD'[n] }}">
+    </div>
+    {% endfor %}
+    <input class="form-control" name="q{{ i }}-explanation" maxlength="500" value="{{ q.explanation }}" placeholder="Explanation (optional)" aria-label="Explanation">
+</fieldset>
+{% endmacro %}
+{% set blank = {'prompt': '', 'options': ['', '', '', ''], 'correct': 0, 'explanation': ''} %}
+{% set shown = questions or [blank] %}
+{% if not quiz %}
+<details class="card card-body mb-3" {% if not data.title %}open{% endif %}>
+    <summary><strong>✨ Draft a quiz with AI</strong></summary>
+    <form method="POST" action="{{ url_for('main.admin_quiz_draft') }}" class="row g-2 mt-1">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-12 col-md"><input class="form-control" name="topic" maxlength="200" required placeholder="Topic, e.g. Photosynthesis" aria-label="Topic"></div>
+        <div class="col-12 col-md"><input class="form-control" name="subject" maxlength="100" required placeholder="Subject" aria-label="Subject"></div>
+        <div class="col-12 col-md-2"><select class="form-select" name="number" aria-label="Number of questions"><option value="5">5 questions</option><option value="10">10 questions</option></select></div>
+        <div class="col-12 col-md-auto"><button class="btn btn-primary w-100">Draft</button></div>
+    </form>
+</details>
+{% endif %}
+<form method="POST" action="{{ url_for('main.admin_quiz', quiz_id=quiz.id if quiz else None) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card card-body mb-3">
+        <label class="form-label" for="title">Title</label>
+        <input class="form-control mb-3" id="title" name="title" maxlength="200" required value="{{ data.title }}">
+        <label class="form-label" for="subject">Subject</label>
+        <input class="form-control" id="subject" name="subject" maxlength="100" required value="{{ data.subject }}">
+    </div>
+    <input type="hidden" name="count" id="count" value="{{ shown|length }}">
+    <div id="questions">{% for q in shown %}{{ block(loop.index0, q) }}{% endfor %}</div>
+    <template id="blank">{{ block('__i__', blank) }}</template>
+    <button type="button" class="btn btn-outline-primary w-100 mb-3" id="add">+ Add question</button>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="is_published" name="is_published" value="1" {% if data.is_published %}checked{% endif %}>
+        <label class="form-check-label" for="is_published">Publish so students can take it</label>
+    </div>
+    <div class="save-bar">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.admin_quizzes') }}">Cancel</a>
+        <button class="btn btn-primary">Save quiz</button>
+    </div>
+</form>
+<script>
+(() => {
+    const list = document.getElementById('questions'), count = document.getElementById('count');
+    document.getElementById('add').addEventListener('click', () => {
+        const i = Number(count.value);
+        list.insertAdjacentHTML('beforeend', document.getElementById('blank').innerHTML.replaceAll('__i__', i));
+        count.value = i + 1;
+    });
+    list.addEventListener('click', event => {
+        if (event.target.closest('[data-remove]')) event.target.closest('.question').remove();
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Send to groups{% endblock %}
+{% block admin %}
+<p class="text-muted">“{{ resource.title }}” appears on each chosen group’s page, and members are notified.</p>
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="list-group mb-3">
+    {% for g in groups %}
+        <label class="list-group-item d-flex gap-2 align-items-center py-3">
+            <input class="form-check-input m-0" type="checkbox" name="group" value="{{ g.id }}" {% if g.id in sent %}checked disabled{% endif %}>
+            <span class="flex-grow-1">{{ g.name }}</span><small class="text-muted">{{ 'Sent' if g.id in sent else g.member_count ~ ' member(s)' }}</small>
+        </label>
+    {% else %}
+        <div class="list-group-item">There are no study groups yet.</div>
+    {% endfor %}
+    </div>
+    <div class="save-bar">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.admin_sources') }}">Back</a>
+        <button class="btn btn-primary">Send</button>
+    </div>
+</form>
+{% endblock %}

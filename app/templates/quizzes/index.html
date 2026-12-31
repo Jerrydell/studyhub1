@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Quizzes - StudyHub{% endblock %}
+{% block content %}
+<h1 class="mb-3">🎯 Quizzes</h1>
+<div class="row g-3 mb-4">
+    {% for quiz in quizzes %}
+    <div class="col-12 col-md-6 col-xl-4"><a class="tile tint" href="{{ url_for('main.take_quiz', quiz_id=quiz.id) }}">
+        <span class="emoji" aria-hidden="true">{{ quiz.subject|subject_emoji }}</span><strong class="d-block">{{ quiz.title }}</strong>
+        <small>{{ quiz.subject }} · {{ quiz.questions|length }} questions{% if quiz.id in best %} · best {{ best[quiz.id] }}%{% endif %}</small>
+    </a></div>
+    {% else %}
+    <div class="col-12"><div class="card empty"><span class="emoji">🌱</span>No quizzes yet. Check back soon.</div></div>
+    {% endfor %}
+</div>
+{% if recent %}
+<h2 class="h4">Your recent scores</h2>
+<div class="list-group">
+    {% for a in recent %}<div class="list-group-item d-flex justify-content-between gap-2"><span>{{ a.quiz.title }}</span><strong class="text-nowrap">{{ a.score }} / {{ a.total }}</strong></div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

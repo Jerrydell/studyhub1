@@ -1,8 +1,36 @@
 {% extends "admin/layout.html" %}
+{% block heading %}Overview{% endblock %}
 {% block admin %}
-<div class="row g-3">
+<div class="quick">
+    <a class="btn btn-primary" href="{{ url_for('main.admin_quiz') }}">✨ New quiz</a>
+    <a class="btn btn-primary" href="{{ url_for('main.admin_source') }}">✨ New source</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.admin_announcements') }}">📣 Announce</a>
+</div>
+{% if drafts %}<div class="alert alert-warning">You have {{ drafts }} unpublished draft{{ '' if drafts == 1 else 's' }}.</div>{% endif %}
+<div class="row g-3 mb-4">
     {% for label, value in stats.items() %}
-    <div class="col-6 col-md-4"><div class="tint p-3 h-100"><div class="h2 mb-0">{{ value }}</div>{{ label }}</div></div>
+    <div class="col-6 col-lg-4"><div class="tint p-3 h-100"><div class="h2 mb-0">{{ value }}</div>{{ label }}</div></div>
     {% endfor %}
+</div>
+<div class="row g-3">
+    {% for name, days in charts %}
+    <div class="col-12 col-xl-4"><figure class="card card-body h-100 m-0">
+        {% set peak = [days|map(attribute=1)|max, 1]|max %}
+        <figcaption class="mb-2"><strong>{{ name }}</strong><span class="text-muted small d-block">{{ days|sum(attribute=1) }} in the last 14 days</span></figcaption>
+        <div class="bars">
+            {% for label, n in days %}
+            <div class="bar" title="{{ label }}: {{ n }}"><span>{{ n or '' }}</span><i style="height:{{ (n * 100 / peak)|round|int }}%"></i><span class="visually-hidden">{{ label }}</span></div>
+            {% endfor %}
+        </div>
+        <div class="d-flex justify-content-between small text-muted"><span>{{ days[0][0] }}</span><span>{{ days[-1][0] }}</span></div>
+    </figure></div>
+    {% endfor %}
+    <div class="col-12"><div class="card card-body">
+        <strong class="mb-2">Most taken quizzes</strong>
+        {% for title, count, average in top %}
+        <div class="mb-2"><div class="d-flex justify-content-between gap-2"><span>{{ title }}</span><span class="text-muted small text-nowrap">{{ count }} × · avg {{ average|round|int }}%</span></div>
+            <div class="progress" style="height:8px"><div class="progress-bar" style="width:{{ average|round|int }}%"></div></div></div>
+        {% else %}<span class="text-muted">No attempts yet.</span>{% endfor %}
+    </div></div>
 </div>
 {% endblock %}

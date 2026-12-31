@@ -18,7 +18,8 @@ UPDATE users SET role = 'owner' WHERE lower(email) = lower('you@example.com');
 ```
 
 The owner appoints and removes admins at `/admin/users`. Admins publish sources, send
-announcements, suspend students and set the daily AI limit.
+announcements, suspend students and set the daily AI limit. They can also write quizzes, draft
+sources and quizzes with AI (saved only after review), send sources to study groups and see graphs.
 
 ## Run locally
 

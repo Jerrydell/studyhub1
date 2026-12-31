@@ -2,7 +2,7 @@
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import ExamDate, Resource, Note, Subject, utcnow
+from app.models import ExamDate, Quiz, Resource, Note, Subject, utcnow
 from app.routes import main_bp
 
 
@@ -47,6 +47,7 @@ def dashboard():
 
     return render_template(
         'dashboard.html',
+        new_quiz=Quiz.query.filter(Quiz.is_published.is_(True)).order_by(Quiz.updated_at.desc()).first(),
         new_source=Resource.query.filter(Resource.is_published.is_(True))
         .order_by(Resource.updated_at.desc()).first(),
         next_exam=next_exam,

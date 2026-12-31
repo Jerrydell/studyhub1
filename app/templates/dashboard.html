@@ -49,6 +49,11 @@
 </div>
 {% endif %}
 
+{% if new_quiz %}
+<a class="card card-body mb-3 text-decoration-none" href="{{ url_for('main.take_quiz', quiz_id=new_quiz.id) }}">
+    <strong>🎯 Latest quiz</strong><span class="text-muted">{{ new_quiz.title }}</span>
+</a>
+{% endif %}
 {% if new_source %}
 <a class="card card-body mb-4 text-decoration-none" href="{{ url_for('main.library_item', resource_id=new_source.id) }}">
     <strong>📚 New in the Library</strong><span class="text-muted">{{ new_source.title }}</span>

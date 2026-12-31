@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} - StudyHub{% endblock %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.quizzes') }}">← Quizzes</a>
+<h1>{{ quiz.title }}</h1>
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for q in quiz.questions %}
+    <fieldset class="card card-body mb-3">
+        <legend class="fs-6 fw-semibold">{{ loop.index }}. {{ q.prompt }}</legend>
+        {% for option in q.options %}
+        <label class="choice"><input class="form-check-input m-0" type="radio" name="q{{ q.id }}" value="{{ loop.index0 }}" required><span>{{ option }}</span></label>
+        {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary w-100">Check my answers</button>
+</form>
+{% endblock %}

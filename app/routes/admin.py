@@ -7,22 +7,40 @@ from flask_login import current_user
 from sqlalchemy import func, or_
 
 from app.admin_tools import admin_required, ai_daily_limit, record
+from app.ai_service import AIError, call_ai, parse_json
+from app.charts import daily_counts
 from app.extensions import db
-from app.models import AdminAction, AppSetting, Note, Notification, Resource, User
+from app.models import (
+    AdminAction, AppSetting, Note, Notification, Quiz, QuizAttempt, QuizQuestion, Resource,
+    StudyGroup, User, group_members, group_resources
+)
+from app.quiz_tools import MAX_QUESTIONS, clean_question, questions_from_ai, questions_from_form
 from app.routes import main_bp
-from app.security import ai_requests_last_day
+from app.security import ai_requests_last_day, rate_limit
 
 
 @main_bp.route('/admin')
 @admin_required
 def admin_home():
+    top = db.session.query(
+        Quiz.title, func.count(QuizAttempt.id),
+        func.avg(QuizAttempt.score * 100.0 / QuizAttempt.total),
+    ).join(QuizAttempt).group_by(Quiz.id, Quiz.title).order_by(func.count(QuizAttempt.id).desc()).limit(5).all()
     return render_template('admin/overview.html', stats={
         'Users': User.query.count(),
-        'Suspended': User.query.filter(User.is_suspended.is_(True)).count(),
         'Notes': Note.query.count(),
         'Published sources': Resource.query.filter(Resource.is_published.is_(True)).count(),
+        'Published quizzes': Quiz.query.filter(Quiz.is_published.is_(True)).count(),
+        'Quiz attempts': QuizAttempt.query.count(),
         'AI requests (24 hours)': ai_requests_last_day(),
-    })
+    }, charts=[
+        ('New users', daily_counts(User.created_at)),
+        ('Notes written', daily_counts(Note.created_at)),
+        ('Quiz attempts', daily_counts(QuizAttempt.created_at)),
+    ], top=top, drafts=(
+        Resource.query.filter(Resource.is_published.is_(False)).count()
+        + Quiz.query.filter(Quiz.is_published.is_(False)).count()
+    ))
 
 
 @main_bp.route('/admin/users')
@@ -176,3 +194,140 @@ def admin_settings():
 def admin_log():
     actions = AdminAction.query.order_by(AdminAction.id.desc()).limit(100).all()
     return render_template('admin/log.html', actions=actions)
+
+
+# ---------- AI drafting. Nothing is saved or published until an admin presses Save.
+
+@main_bp.route('/admin/sources/draft', methods=['POST'])
+@admin_required
+@rate_limit('ai', 20, 3600, by='user', form=True)
+def admin_source_draft():
+    topic = request.form.get('topic', '').strip()[:200]
+    subject = request.form.get('subject', '').strip()[:100]
+    if len(topic) < 2 or not subject:
+        flash('Enter a topic and a subject for the draft.', 'danger')
+        return redirect(url_for('main.admin_source'))
+    try:
+        body = call_ai(f'Write a study note for students about "{topic}" ({subject}). Include a short '
+                       'introduction, key ideas, an example and points to remember.', max_tokens=2000)
+    except AIError as error:
+        flash(str(error), 'danger')
+        return redirect(url_for('main.admin_source'))
+    flash('AI draft ready. Check the facts, then save.', 'success')
+    return render_template('admin/source_form.html', resource=None, data={
+        'title': topic, 'subject': subject, 'url': '', 'body': body, 'is_published': False})
+
+
+@main_bp.route('/admin/sources/<int:resource_id>/send', methods=['GET', 'POST'])
+@admin_required
+def admin_source_send(resource_id):
+    resource = db.get_or_404(Resource, resource_id)
+    if not resource.is_published:
+        flash('Publish the source before sending it to groups.', 'warning')
+        return redirect(url_for('main.admin_source', resource_id=resource.id))
+    sent = set(db.session.scalars(db.select(group_resources.c.group_id)
+                                  .where(group_resources.c.resource_id == resource.id)))
+    groups = StudyGroup.query.order_by(StudyGroup.name).all()
+    if request.method == 'POST':
+        chosen = {g.id for g in groups} & set(request.form.getlist('group', type=int)) - sent
+        if not chosen:
+            flash('Choose at least one group that does not have it yet.', 'warning')
+        else:
+            db.session.execute(group_resources.insert(),
+                               [{'group_id': g, 'resource_id': resource.id} for g in chosen])
+            members = db.session.scalars(db.select(group_members.c.user_id).distinct()
+                                         .where(group_members.c.group_id.in_(chosen))).all()
+            db.session.add_all(Notification(
+                user_id=u, title='New from the StudyHub team', message=resource.title[:300],
+                icon='📚', link=url_for('main.library_item', resource_id=resource.id)) for u in members)
+            record(f'Sent "{resource.title}" to {len(chosen)} group(s)')
+            db.session.commit()
+            flash(f'Sent to {len(chosen)} group(s).', 'success')
+        return redirect(url_for('main.admin_source_send', resource_id=resource.id))
+    return render_template('admin/send.html', resource=resource, groups=groups, sent=sent)
+
+
+# ---------- Quizzes
+
+@main_bp.route('/admin/quizzes')
+@admin_required
+def admin_quizzes():
+    return render_template('admin/quizzes.html',
+                           quizzes=Quiz.query.order_by(Quiz.updated_at.desc()).all())
+
+
+def _quiz_form(quiz, data, questions):
+    return render_template('admin/quiz_form.html', quiz=quiz, data=data, questions=questions)
+
+
+@main_bp.route('/admin/quizzes/new', methods=['GET', 'POST'], defaults={'quiz_id': None})
+@main_bp.route('/admin/quizzes/<int:quiz_id>', methods=['GET', 'POST'])
+@admin_required
+def admin_quiz(quiz_id):
+    quiz = db.get_or_404(Quiz, quiz_id) if quiz_id else None
+    if request.method == 'GET':
+        data = {'title': quiz.title if quiz else '', 'subject': quiz.subject if quiz else '',
+                'is_published': bool(quiz and quiz.is_published)}
+        questions = [{'prompt': q.prompt, 'options': q.options, 'correct': q.correct,
+                      'explanation': q.explanation} for q in quiz.questions] if quiz else []
+        return _quiz_form(quiz, data, questions)
+
+    data = {'title': request.form.get('title', '').strip(),
+            'subject': request.form.get('subject', '').strip(),
+            'is_published': request.form.get('is_published') == '1'}
+    questions, complete = questions_from_form(request.form)
+    if not (2 <= len(data['title']) <= 200 and 1 <= len(data['subject']) <= 100):
+        flash('Add a title (2 to 200 characters) and a subject.', 'danger')
+    elif not complete:
+        flash('Every question needs its text and all four answers.', 'danger')
+    elif not 1 <= len(questions) <= MAX_QUESTIONS:
+        flash(f'Add between 1 and {MAX_QUESTIONS} questions.', 'danger')
+    else:
+        if quiz is None:
+            quiz = Quiz(created_by=current_user.id)
+            db.session.add(quiz)
+        for name, value in data.items():
+            setattr(quiz, name, value)
+        quiz.questions = [QuizQuestion(position=i, **clean_question(**q))
+                          for i, q in enumerate(questions)]
+        record(f'{"Published" if data["is_published"] else "Saved draft"} quiz: {data["title"]}')
+        db.session.commit()
+        flash('Quiz saved.', 'success')
+        return redirect(url_for('main.admin_quizzes'))
+    return _quiz_form(quiz, data, questions)
+
+
+@main_bp.route('/admin/quizzes/draft', methods=['POST'])
+@admin_required
+@rate_limit('ai', 20, 3600, by='user', form=True)
+def admin_quiz_draft():
+    topic = request.form.get('topic', '').strip()[:200]
+    subject = request.form.get('subject', '').strip()[:100]
+    count = min(max(request.form.get('number', 5, type=int), 1), 10)
+    if len(topic) < 2 or not subject:
+        flash('Enter a topic and a subject for the draft.', 'danger')
+        return redirect(url_for('main.admin_quiz'))
+    prompt = (f'Write {count} multiple-choice questions about "{topic}" ({subject}). Return only a JSON '
+              'array. Each item: {"prompt": "...", "options": ["a", "b", "c", "d"], '
+              '"correct": 0, "explanation": "..."} where "correct" is the index of the right option.')
+    try:
+        questions = questions_from_ai(parse_json(call_ai(prompt, max_tokens=2500), '[', ']'))
+    except AIError as error:
+        flash(str(error), 'danger')
+        return redirect(url_for('main.admin_quiz'))
+    if not questions:
+        flash('The AI did not return usable questions. Please try again.', 'danger')
+        return redirect(url_for('main.admin_quiz'))
+    flash('AI draft ready. Check every answer, then save.', 'success')
+    return _quiz_form(None, {'title': topic, 'subject': subject, 'is_published': False}, questions)
+
+
+@main_bp.route('/admin/quizzes/<int:quiz_id>/delete', methods=['POST'])
+@admin_required
+def admin_quiz_delete(quiz_id):
+    quiz = db.get_or_404(Quiz, quiz_id)
+    record(f'Deleted quiz: {quiz.title}')
+    db.session.delete(quiz)
+    db.session.commit()
+    flash('Quiz deleted.', 'success')
+    return redirect(url_for('main.admin_quizzes'))

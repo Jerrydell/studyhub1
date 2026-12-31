@@ -11,6 +11,7 @@ from app.models import (
     Notification
 )
 from app.security import rate_limit
+from app.models import Resource, group_resources
 from app.routes import main_bp
 
 
@@ -85,7 +86,13 @@ def view_group(group_id):
         Subject.user_id == current_user.id
     ).order_by(Subject.name, Note.title).all()
     members = group.members.all()
-    return render_template('groups/view.html', title=group.name,
+    team_sources = db.session.scalars(
+        db.select(Resource).join(group_resources)
+        .where(group_resources.c.group_id == group.id, Resource.is_published.is_(True))
+        .order_by(group_resources.c.created_at.desc())
+    ).all()
+
+    return render_template('groups/view.html', team_sources=team_sources, title=group.name,
                            group=group, shared_notes=shared_notes,
                            user_notes=user_notes, members=members)
 

@@ -140,3 +140,24 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
 }
 .admin-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.25rem; }
 .admin-item { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+
+/* Admin and quizzes */
+.page-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.page-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.admin-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.4rem; margin-bottom:1.25rem; }
+.admin-tabs a { display:flex; flex-direction:column; align-items:center; gap:.2rem; padding:.55rem .25rem; border-radius:14px; background:var(--surface); border:1px solid var(--line); color:var(--muted); font-size:.75rem; font-weight:500; text-decoration:none; text-align:center; }
+.admin-tabs a.active { background:var(--violet); border-color:var(--violet); color:#fff; }
+.item-row { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+.item-row > :first-child { flex:1 1 14rem; min-width:0; overflow-wrap:anywhere; }
+.item-row > :not(:first-child) { display:flex; flex-wrap:wrap; gap:.5rem; margin-left:auto; justify-content:flex-end; }
+.quick { display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.5rem; margin-bottom:1.25rem; }
+.save-bar { display:flex; justify-content:flex-end; gap:.6rem; }
+.save-bar .btn { min-width:8rem; }
+.bars { display:flex; align-items:stretch; gap:3px; height:130px; }
+.bar { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:.65rem; color:var(--muted); }
+.bar i { display:block; width:100%; max-height:calc(100% - 1.1rem); min-height:2px; border-radius:4px 4px 0 0; background:var(--violet); }
+.choice { display:flex; align-items:center; gap:.75rem; padding:.75rem; margin-bottom:.5rem; border:1.5px solid var(--line); border-radius:14px; cursor:pointer; }
+.choice:has(input:checked) { border-color:var(--violet); background:var(--tint-violet); }
+@media (min-width:992px) { .admin-tabs { display:flex; flex-wrap:wrap; } .admin-tabs a { flex-direction:row; gap:.45rem; padding:.55rem .9rem; font-size:.85rem; } }
+@media (max-width:575.98px) { .save-bar .btn { flex:1; min-width:0; } }
+@media (max-width:575.98px) { .quick { grid-template-columns:1fr 1fr; } .quick > :last-child:nth-child(odd) { grid-column:1 / -1; } }

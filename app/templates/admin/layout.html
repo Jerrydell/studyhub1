@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Admin - StudyHub{% endblock %}
 {% block content %}
-<h1 class="mb-3">🛠️ Admin</h1>
+<div class="page-head">
+    <h1 class="m-0">🛠️ {% block heading %}Admin{% endblock %}</h1>
+    <div class="page-actions">{% block action %}{% endblock %}</div>
+</div>
 <nav class="admin-tabs" aria-label="Admin sections">
-    {% for endpoint, label in [('main.admin_home','Overview'), ('main.admin_users','Users'), ('main.admin_sources','Sources'), ('main.admin_announcements','Announcements'), ('main.admin_settings','Settings'), ('main.admin_log','Activity')] %}
-    <a class="btn btn-sm {{ 'btn-primary' if request.endpoint == endpoint else 'btn-outline-primary' }}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+    {% for endpoint, icon, label in [('main.admin_home','speedometer2','Overview'), ('main.admin_users','people','Users'), ('main.admin_sources','collection','Sources'), ('main.admin_quizzes','patch-question','Quizzes'), ('main.admin_announcements','megaphone','Announce'), ('main.admin_settings','sliders','Settings'), ('main.admin_log','clock-history','Activity')] %}
+    <a class="{{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>
     {% endfor %}
 </nav>
 {% block admin %}{% endblock %}

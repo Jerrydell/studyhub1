@@ -1,0 +1,20 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Quizzes{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('main.admin_quiz') }}">+ New quiz</a>{% endblock %}
+{% block admin %}
+{% for quiz in quizzes %}
+<div class="card mb-2"><div class="card-body item-row">
+    <div class="item-main"><strong>{{ quiz.title }}</strong>
+        <div class="small text-muted">{{ quiz.subject }} · {{ quiz.questions|length }} questions · {{ quiz.attempts|length }} attempt{{ "" if quiz.attempts|length == 1 else "s" }} · {{ '🟢 Published' if quiz.is_published else '🟡 Draft' }}</div></div>
+    <div class="item-actions">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_quiz', quiz_id=quiz.id) }}">Edit</a>
+        <form method="POST" action="{{ url_for('main.admin_quiz_delete', quiz_id=quiz.id) }}" data-confirm="Delete this quiz and its scores?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-danger">Delete</button>
+        </form>
+    </div>
+</div></div>
+{% else %}
+<div class="card empty"><span class="emoji">🎯</span>No quizzes yet. Create the first one.</div>
+{% endfor %}
+{% endblock %}

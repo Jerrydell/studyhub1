@@ -64,7 +64,7 @@ def ai_requests_last_day():
     ).count()
 
 
-def rate_limit(scope, limit, seconds, by='ip', field=None):
+def rate_limit(scope, limit, seconds, by='ip', field=None, form=False):
     """Limit POST requests per signed-in user or per IP (optionally plus a form field)."""
     def decorator(view):
         @wraps(view)
@@ -82,7 +82,7 @@ def rate_limit(scope, limit, seconds, by='ip', field=None):
                     else:
                         _over_limit(AI_TOTAL, 10**9, 86400)  # counted for the admin overview
                 if message:
-                    if by == 'user':
+                    if by == 'user' and not form:
                         return jsonify({'error': message, 'result': message}), 429
                     flash(message, 'warning')
                     return redirect(safe_referrer(request.path))

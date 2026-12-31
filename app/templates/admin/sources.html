@@ -1,12 +1,14 @@
 {% extends "admin/layout.html" %}
+{% block heading %}Sources{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('main.admin_source') }}">+ Add source</a>{% endblock %}
 {% block admin %}
-<a class="btn btn-primary mb-3" href="{{ url_for('main.admin_source') }}">Add a source</a>
 {% for r in resources %}
-<div class="card mb-2"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div><strong>{{ r.title }}</strong>
-        <div class="small text-muted">{{ r.subject }} · {{ 'Published' if r.is_published else 'Draft (hidden)' }}</div></div>
-    <div class="d-flex gap-2">
+<div class="card mb-2"><div class="card-body item-row">
+    <div class="item-main"><strong>{{ r.title }}</strong>
+        <div class="small text-muted">{{ r.subject }} · {{ '🟢 Published' if r.is_published else '🟡 Draft' }}</div></div>
+    <div class="item-actions">
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_source', resource_id=r.id) }}">Edit</a>
+        {% if r.is_published %}<a class="btn btn-sm btn-primary" href="{{ url_for('main.admin_source_send', resource_id=r.id) }}">Send to groups</a>{% endif %}
         <form method="POST" action="{{ url_for('main.admin_source_delete', resource_id=r.id) }}" data-confirm="Delete this source?">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-danger">Delete</button>
