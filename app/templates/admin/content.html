@@ -1,0 +1,29 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Content{% endblock %}
+{% block admin %}
+<div class="quick">
+    <a class="btn btn-primary" href="{{ url_for('main.admin_sources') }}">📚 Sources and notes</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.admin_quizzes') }}">🎯 Quizzes</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('main.admin_papers') }}">📄 Past papers</a>
+</div>
+<h2 class="h4">Academic subjects</h2>
+<p class="text-muted">Suggested when you add content. Renaming updates everything filed under the old name. Students’ own subjects stay private.</p>
+<form method="POST" class="d-flex gap-2 mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input class="form-control" name="name" maxlength="100" required placeholder="New subject" aria-label="New subject">
+    <button class="btn btn-primary">Add</button>
+</form>
+{% for c in categories %}
+<div class="card mb-2"><div class="card-body item-row">
+    <div><form method="POST" action="{{ url_for('main.admin_category', category_id=c.id) }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control" name="name" maxlength="100" value="{{ c.name }}" aria-label="Subject name">
+        <button class="btn btn-sm btn-outline-primary">Rename</button>
+    </form>
+    <small class="text-muted">{{ counts.Resource.get(c.name, 0) }} sources · {{ counts.Quiz.get(c.name, 0) }} quizzes · {{ counts.PastPaper.get(c.name, 0) }} papers</small></div>
+    <form method="POST" action="{{ url_for('main.admin_category', category_id=c.id) }}" data-confirm="Remove this subject from the list? Content keeps its label.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-danger">Remove</button>
+    </form>
+</div></div>
+{% endfor %}
+{% endblock %}

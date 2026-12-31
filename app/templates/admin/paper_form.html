@@ -1,0 +1,78 @@
+{% extends "admin/layout.html" %}
+{% block heading %}{{ 'Edit paper' if paper else 'New paper' }}{% endblock %}
+{% block admin %}
+<datalist id="subject-list">{% for name in subject_names() %}<option value="{{ name }}">{% endfor %}</datalist>
+<form method="POST" class="card card-body mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="title">Title</label>
+    <input class="form-control mb-3" id="title" name="title" maxlength="200" required value="{{ data.title }}" placeholder="e.g. Core Mathematics Paper 2">
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6"><label class="form-label" for="subject">Subject</label><input class="form-control" id="subject" name="subject" list="subject-list" maxlength="100" required value="{{ data.subject }}"></div>
+        <div class="col-12 col-md-6"><label class="form-label" for="exam_type">Examination</label><select class="form-select" id="exam_type" name="exam_type">{% for t in exam_types %}<option {% if t == data.exam_type %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label" for="year">Year</label><input class="form-control" id="year" name="year" type="number" min="1990" max="2100" required value="{{ data.year }}"></div>
+        <div class="col-6"><label class="form-label" for="paper">Paper</label><input class="form-control" id="paper" name="paper" maxlength="50" value="{{ data.paper }}" placeholder="Paper 1"></div>
+    </div>
+    <label class="form-label" for="description">Description</label>
+    <textarea class="form-control mb-3" id="description" name="description" rows="3">{{ data.description }}</textarea>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="is_published" name="is_published" value="1" {% if paper and paper.is_published %}checked{% endif %}>
+        <label class="form-check-label" for="is_published">Publish (needs at least one page)</label></div>
+    <div class="save-bar"><a class="btn btn-outline-secondary" href="{{ url_for('main.admin_papers') }}">Back</a><button class="btn btn-primary">{{ 'Save' if paper else 'Save and add pages' }}</button></div>
+</form>
+{% if paper %}
+<div class="card card-body mb-3">
+    <h2 class="h5">Pages ({{ paper.pages|length }})</h2>
+    <label class="form-label" for="files">Add page images in reading order (JPG, PNG or WEBP, up to 10 MB each)</label>
+    <input class="form-control mb-2" type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
+    <button type="button" class="btn btn-primary" id="upload">Upload pages</button>
+    <p class="mt-2 mb-0" id="upload-status" role="status"></p>
+</div>
+<div class="row g-3">
+    {% for page in paper.pages %}
+    <div class="col-6 col-md-4 col-xl-3"><div class="card card-body h-100">
+        <img class="img-fluid rounded mb-2" loading="lazy" src="{{ page.url|delivery_url(400) }}" alt="Page {{ loop.index }}">
+        <div class="d-flex justify-content-between align-items-center gap-1 mt-auto">
+            <small>Page {{ loop.index }}</small>
+            <div class="d-flex gap-1">
+                {% if not loop.first %}<form method="POST" action="{{ url_for('main.admin_paper_move_page', paper_id=paper.id, page_id=page.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-primary" aria-label="Move page earlier">↑</button></form>{% endif %}
+                <form method="POST" action="{{ url_for('main.admin_paper_delete_page', paper_id=paper.id, page_id=page.id) }}" data-confirm="Delete this page?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-danger" aria-label="Delete page">✕</button></form>
+            </div>
+        </div>
+    </div></div>
+    {% endfor %}
+</div>
+<script>
+document.getElementById('upload').addEventListener('click', async event => {
+    const files = [...document.getElementById('files').files];
+    const status = document.getElementById('upload-status');
+    if (!files.length) { status.textContent = 'Choose one or more images first.'; return; }
+    event.target.disabled = true;
+    const headers = {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content};
+    const failed = [];
+    for (const [i, file] of files.entries()) {
+        status.textContent = `Uploading ${i + 1} of ${files.length}…`;
+        try {
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('not a JPG, PNG or WEBP image');
+            let response = await fetch({{ url_for('main.admin_paper_sign', paper_id=paper.id)|tojson }}, {method: 'POST', headers});
+            const ticket = await response.json();
+            if (!response.ok) throw new Error(ticket.error);
+            if (file.size > ticket.max_bytes) throw new Error('larger than 10 MB');
+            const form = new FormData();
+            Object.entries(ticket.fields).forEach(([key, value]) => form.append(key, value));
+            form.append('file', file);
+            response = await fetch(ticket.url, {method: 'POST', body: form});
+            const uploaded = await response.json();
+            if (!response.ok) throw new Error(uploaded.error?.message || 'Cloudinary refused the file');
+            response = await fetch({{ url_for('main.admin_paper_add_page', paper_id=paper.id)|tojson }},
+                {method: 'POST', headers: {...headers, 'Content-Type': 'application/json'}, body: JSON.stringify(uploaded)});
+            if (!response.ok) throw new Error((await response.json()).error);
+        } catch (error) {
+            failed.push(`${file.name}: ${error.message}`);
+        }
+    }
+    if (!failed.length) { location.reload(); return; }
+    status.textContent = `Not uploaded: ${failed.join('; ')}. Reload the page to see the rest.`;
+    event.target.disabled = false;
+});
+</script>
+{% endif %}
+{% endblock %}

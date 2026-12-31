@@ -83,6 +83,20 @@ def create_app(config_name='default', overrides=None):
     from app.ai_service import AIError
     app.after_request(set_security_headers)
 
+    @app.context_processor
+    def platform_settings():
+        from app.settings_store import get_setting
+        return {'site_notice': get_setting('site_notice'),
+                'leaderboard_on': get_setting('leaderboard_enabled') == '1'}
+
+    @app.template_global()
+    def subject_names():
+        from app.models import Category
+        return [c.name for c in Category.query.order_by(Category.name)]
+
+    from app.cloudinary_client import delivery_url
+    app.add_template_filter(delivery_url)
+
     @app.errorhandler(AIError)
     def ai_error(error):
         return jsonify({'error': str(error), 'result': str(error)}), 503

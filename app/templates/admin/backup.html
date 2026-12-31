@@ -1,0 +1,15 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Backup and recovery{% endblock %}
+{% block admin %}
+<div class="card card-body mb-3">
+    <h2 class="h5">Download academic content</h2>
+    <p>Subjects, sources, quizzes, past-paper details and announcements as a JSON file. It contains no accounts, passwords or private notes, and no image files.</p>
+    <form method="POST" action="{{ url_for('main.admin_backup_download') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary">Download backup</button></form>
+</div>
+<div class="card card-body mb-3">
+    <h2 class="h5">Recover the whole database</h2>
+    <p>Neon keeps the database history. In the Neon console, open <strong>Backup &amp; Restore</strong>, pick the branch and a time before the problem, preview it, then restore. How far back you can go depends on your Neon plan, so check that now rather than during an emergency.</p>
+    <p class="mb-0">For a copy you hold yourself, run <code>pg_dump</code> with the direct connection string from a computer you trust, and keep the file private.</p>
+</div>
+<div class="card card-body">Past-paper images live in Cloudinary. Keep your original scans too.</div>
+{% endblock %}

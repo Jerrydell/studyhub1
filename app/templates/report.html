@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Report a problem - StudyHub{% endblock %}
+{% block content %}
+<h1 class="mb-3">🚩 Report a problem</h1>
+<form method="POST" class="card card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <label class="form-label" for="kind">What is wrong?</label>
+    <select class="form-select mb-3" id="kind" name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    <label class="form-label" for="message">Describe it</label>
+    <textarea class="form-control mb-3" id="message" name="message" rows="5" minlength="5" maxlength="1000" required></textarea>
+    <div class="save-bar"><button class="btn btn-primary">Send report</button></div>
+</form>
+{% endblock %}

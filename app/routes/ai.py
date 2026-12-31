@@ -204,19 +204,17 @@ def ai_generate_note():
             flash('Topic must be between 2 and 200 characters.', 'danger')
             return redirect(url_for('main.ai_generate_note'))
 
-        prompt = f"""You are an expert teacher. Write a comprehensive and well-structured study note about:
+        prompt = f"""Write a concise study note on "{topic}" for a {level} learner.
 
-Topic: {topic}
-Level: {level}
+Use these short sections, and skip any that does not fit the topic:
+## Overview
+## Key ideas
+## Simple explanation (with an analogy)
+## Worked example
+## Remember for the exam
+## Quick check (three questions with answers)
 
-Structure the note with:
-1. A clear introduction
-2. Key concepts with explanations
-3. Important definitions
-4. Examples where relevant
-5. Key points to remember
-
-Write it as a proper study note a student can learn from:"""
+Do not repeat points between sections."""
 
         try:
             generated_content = call_ai(prompt, max_tokens=2000)

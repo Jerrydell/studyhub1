@@ -1,16 +1,19 @@
 {% extends "admin/layout.html" %}
 {% block heading %}Users{% endblock %}
 {% block admin %}
-<form class="d-flex gap-2 mb-3" role="search">
+<form class="d-flex flex-wrap gap-2 mb-3" role="search">
     <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search name or email" aria-label="Search users">
+    <select class="form-select w-auto" name="show" aria-label="Filter">
+        {% for value, label in [('','Everyone'), ('admins','Admins'), ('deactivated','Deactivated')] %}<option value="{{ value }}" {% if value == show %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
     <button class="btn btn-primary">Search</button>
 </form>
 {% for user in users.items %}
 <div class="card mb-2"><div class="card-body item-row">
     <div class="admin-item">
-        <strong>{{ user.username }}</strong>
+        <strong><a href="{{ url_for('main.admin_user', user_id=user.id) }}">{{ user.username }}</a></strong>
         {% if user.role != 'student' %}<span class="badge bg-warning text-dark">{{ user.role }}</span>{% endif %}
-        {% if user.is_suspended %}<span class="badge bg-danger">suspended</span>{% endif %}
+        {% if user.is_suspended %}<span class="badge bg-danger">deactivated</span>{% endif %}
         <div class="small text-muted">{{ user.email }} · joined {{ user.created_at.strftime('%d %b %Y') }}</div>
     </div>
     {% if user.id != current_user.id and not user.is_owner and (current_user.is_owner or not user.is_admin) %}
@@ -22,10 +25,10 @@
             <button class="btn btn-sm btn-outline-primary">{{ 'Remove admin' if user.is_admin else 'Make admin' }}</button>
         </form>
         {% endif %}
-        <form method="POST" action="{{ url_for('main.admin_suspend', user_id=user.id) }}" data-confirm="{{ 'Restore' if user.is_suspended else 'Suspend' }} {{ user.username }}?">
+        <form method="POST" action="{{ url_for('main.admin_suspend', user_id=user.id) }}" data-confirm="{{ 'Reactivate' if user.is_suspended else 'Deactivate' }} {{ user.username }}?">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="suspend" value="{{ '0' if user.is_suspended else '1' }}">
-            <button class="btn btn-sm {{ 'btn-success' if user.is_suspended else 'btn-danger' }}">{{ 'Restore' if user.is_suspended else 'Suspend' }}</button>
+            <button class="btn btn-sm {{ 'btn-success' if user.is_suspended else 'btn-danger' }}">{{ 'Reactivate' if user.is_suspended else 'Deactivate' }}</button>
         </form>
     </div>
     {% endif %}
@@ -35,8 +38,8 @@
 {% endfor %}
 {% if users.pages > 1 %}
 <div class="d-flex justify-content-between mt-3">
-    <span>{% if users.has_prev %}<a href="{{ url_for('main.admin_users', q=q, page=users.prev_num) }}">← Newer</a>{% endif %}</span>
-    <span>{% if users.has_next %}<a href="{{ url_for('main.admin_users', q=q, page=users.next_num) }}">Older →</a>{% endif %}</span>
+    <span>{% if users.has_prev %}<a href="{{ url_for('main.admin_users', q=q, show=show, page=users.prev_num) }}">← Newer</a>{% endif %}</span>
+    <span>{% if users.has_next %}<a href="{{ url_for('main.admin_users', q=q, show=show, page=users.next_num) }}">Older →</a>{% endif %}</span>
 </div>
 {% endif %}
 {% endblock %}

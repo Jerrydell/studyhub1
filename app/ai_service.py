@@ -9,6 +9,9 @@ import re
 import time
 import urllib.request
 
+from flask import has_request_context, request
+from flask_login import current_user
+
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 # Override with OPENROUTER_MODELS (comma-separated) when free models change.
@@ -28,12 +31,58 @@ STYLE = (
 log = logging.getLogger(__name__)
 
 
+LEVEL_TEXT = {
+    'jhs': 'a Junior High School student',
+    'shs': 'a Senior High School student preparing for WASSCE',
+    'tertiary': 'a university or college student',
+}
+LENGTH_TEXT = {
+    'short': 'Be brief: cover only what matters, usually under 250 words.',
+    'medium': 'Keep it focused, usually under 450 words.',
+    'detailed': 'Explain thoroughly, but never repeat yourself.',
+}
+MATHS = (
+    "Write every mathematical or chemical expression in LaTeX: inline between \\( and \\), "
+    "on its own line between $$ and $$. Use \\ce{...} for chemical equations."
+)
+
+
 class AIError(Exception):
     """An AI request failed. The message is safe to show to users."""
 
 
-def get_models():
-    configured = os.environ.get('OPENROUTER_MODELS', '')
+def teaching_instructions(level, length, extra=''):
+    parts = [
+        STYLE,
+        f"Teach {LEVEL_TEXT.get(level, LEVEL_TEXT['shs'])}. Use simple English, define hard words, "
+        "and give an everyday analogy or example for difficult ideas. Stay accurate; if unsure, say so.",
+        LENGTH_TEXT.get(length, LENGTH_TEXT['short']),
+        MATHS,
+    ]
+    if extra:
+        parts.append(f"Additional teaching guidance: {extra}")
+    return ' '.join(parts)
+
+
+def _feature():
+    if has_request_context() and request.endpoint:
+        return request.endpoint.split('.')[-1]
+    return 'other'
+
+
+def _record(feature, model, ok, error=''):
+    if not has_request_context():
+        return
+    from app.extensions import db
+    from app.models import AIRequest
+    user_id = current_user.id if current_user.is_authenticated else None
+    db.session.add(AIRequest(user_id=user_id, feature=feature[:60], model=model[:100],
+                             ok=ok, error=error[:200]))
+    db.session.commit()
+
+
+def get_models(configured=''):
+    configured = configured or os.environ.get('OPENROUTER_MODELS', '')
     return [m.strip() for m in configured.split(',') if m.strip()] or DEFAULT_MODELS
 
 
@@ -43,14 +92,26 @@ def call_ai(prompt: str, max_tokens: int = 1024) -> str:
     if not api_key or api_key == 'your_openrouter_api_key_here':
         raise AIError("AI features are not set up yet.")
 
+    level, length, extra, models = 'shs', 'short', '', ''
+    feature = _feature()
+    if has_request_context():
+        from app.settings_store import get_setting
+        if feature in get_setting('ai_disabled').split(','):
+            raise AIError("An administrator has turned this AI feature off for now.")
+        level, length = get_setting('ai_level'), get_setting('ai_length')
+        extra, models = get_setting('ai_style'), get_setting('ai_models')
+    system = teaching_instructions(level, length, extra)
+    if length == 'detailed':
+        max_tokens = int(max_tokens * 1.5)
+
     deadline = time.monotonic() + TOTAL_TIMEOUT
-    for model in get_models():
+    for model in get_models(models):
         remaining = deadline - time.monotonic()
         if remaining <= 1:
             break
         payload = json.dumps({
             "model": model,
-            "messages": [{"role": "system", "content": STYLE},
+            "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
         }).encode("utf-8")
@@ -69,9 +130,12 @@ def call_ai(prompt: str, max_tokens: int = 1024) -> str:
                 data = json.loads(response.read().decode("utf-8"))
             content = data["choices"][0]["message"]["content"]
             if content and content.strip():
+                _record(feature, model, True)
                 return content
+            _record(feature, model, False, 'Empty reply')
         except Exception as error:
             log.warning("AI model %s failed: %s", model, error)
+            _record(feature, model, False, f'{type(error).__name__}: {error}'.replace(api_key, '[key]'))
 
     raise AIError("The AI service is unavailable right now. Please try again shortly.")
 

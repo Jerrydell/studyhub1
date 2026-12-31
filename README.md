@@ -21,6 +21,18 @@ The owner appoints and removes admins at `/admin/users`. Admins publish sources,
 announcements, suspend students and set the daily AI limit. They can also write quizzes, draft
 sources and quizzes with AI (saved only after review), send sources to study groups and see graphs.
 
+## Past papers and image storage
+
+Past-paper pages are stored in Cloudinary. Add `CLOUDINARY_URL`
+(`cloudinary://API_KEY:API_SECRET@CLOUD_NAME`, from the Cloudinary console) to Vercel.
+Browsers upload straight to Cloudinary with a short-lived signature, so the secret stays on the server.
+
+## AI, maths and backups
+
+Admins set the AI level, length, teaching style, models, limits and features at `/admin/ai`.
+Maths and chemistry are written in LaTeX and drawn with KaTeX. The owner can download academic
+content at `/admin/backup`; use Neon's restore tools for the whole database.
+
 ## Run locally
 
 Python 3.12.

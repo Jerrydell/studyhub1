@@ -1,14 +1,14 @@
 {% extends "admin/layout.html" %}
 {% block heading %}Settings{% endblock %}
 {% block admin %}
-<div class="card"><div class="card-body">
-<h2 class="h4">AI limit</h2>
-<form method="POST">
+<form method="POST" class="card card-body mb-3">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="form-label" for="limit">AI requests each user may make in 24 hours</label>
-    <input class="form-control mb-2" id="limit" name="ai_daily_limit" type="number" min="1" max="500" value="{{ ai_limit }}" required>
-    <p class="small text-muted">Your OpenRouter account has its own daily limit, shared by everyone.</p>
-    <button class="btn btn-primary">Save</button>
+    {% set locked = not current_user.is_owner %}
+    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="registrations_open" name="registrations_open" value="1" {% if values.registrations_open == '1' %}checked{% endif %} {% if locked %}disabled{% endif %}><label class="form-check-label" for="registrations_open">Allow new sign-ups</label></div>
+    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="leaderboard_enabled" name="leaderboard_enabled" value="1" {% if values.leaderboard_enabled == '1' %}checked{% endif %} {% if locked %}disabled{% endif %}><label class="form-check-label" for="leaderboard_enabled">Show the leaderboard</label></div>
+    <label class="form-label" for="site_notice">Notice shown at the top of every page</label>
+    <input class="form-control mb-3" id="site_notice" name="site_notice" maxlength="300" value="{{ values.site_notice }}" {% if locked %}disabled{% endif %}>
+    {% if locked %}<p class="text-muted">Only the owner can change these.</p>{% else %}<div class="save-bar"><button class="btn btn-primary">Save</button></div>{% endif %}
 </form>
-</div></div>
+<div class="card card-body">Image uploads (Cloudinary): <strong>{{ '✅ Configured' if cloudinary else '⚠️ Not set up: add CLOUDINARY_URL in Vercel' }}</strong></div>
 {% endblock %}

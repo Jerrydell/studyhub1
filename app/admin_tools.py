@@ -6,10 +6,8 @@ from flask import abort
 from flask_login import current_user
 
 from app.extensions import db
-from app.models import AdminAction, AppSetting
-
-DEFAULT_AI_DAILY_LIMIT = 50
-
+from app.models import AdminAction
+from app.settings_store import get_setting
 
 def admin_required(view):
     """Everyone who is not an admin is told the page does not exist."""
@@ -27,5 +25,4 @@ def record(action):
 
 
 def ai_daily_limit():
-    setting = db.session.get(AppSetting, 'ai_daily_limit')
-    return int(setting.value) if setting else DEFAULT_AI_DAILY_LIMIT
+    return int(get_setting('ai_daily_limit'))

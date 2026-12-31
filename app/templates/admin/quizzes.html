@@ -7,7 +7,13 @@
     <div class="item-main"><strong>{{ quiz.title }}</strong>
         <div class="small text-muted">{{ quiz.subject }} · {{ quiz.questions|length }} questions · {{ quiz.attempts|length }} attempt{{ "" if quiz.attempts|length == 1 else "s" }} · {{ '🟢 Published' if quiz.is_published else '🟡 Draft' }}</div></div>
     <div class="item-actions">
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_quiz', quiz_id=quiz.id) }}">Edit</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.take_quiz', quiz_id=quiz.id) }}">View</a>
+        <form method="POST" action="{{ url_for('main.admin_publish', kind='quiz', item_id=quiz.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="publish" value="{{ '0' if quiz.is_published else '1' }}">
+            <button class="btn btn-sm btn-outline-primary">{{ 'Unpublish' if quiz.is_published else 'Publish' }}</button>
+        </form>
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_quiz', quiz_id=quiz.id) }}">Edit</a>
         <form method="POST" action="{{ url_for('main.admin_quiz_delete', quiz_id=quiz.id) }}" data-confirm="Delete this quiz and its scores?">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-sm btn-danger">Delete</button>

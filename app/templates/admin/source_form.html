@@ -1,6 +1,7 @@
 {% extends "admin/layout.html" %}
 {% block heading %}{{ 'Edit source' if resource else 'New source' }}{% endblock %}
 {% block admin %}
+<datalist id="subject-list">{% for name in subject_names() %}<option value="{{ name }}">{% endfor %}</datalist>
 {% if not resource %}
 <details class="card card-body mb-3" {% if not data.title %}open{% endif %}>
     <summary><strong>✨ Draft a note with AI</strong></summary>
@@ -18,7 +19,7 @@
     <label class="form-label" for="title">Title</label>
     <input class="form-control mb-3" id="title" name="title" maxlength="200" required value="{{ data.title }}">
     <label class="form-label" for="subject">Subject</label>
-    <input class="form-control mb-3" id="subject" name="subject" maxlength="100" required value="{{ data.subject }}" placeholder="e.g. Biology">
+    <input class="form-control mb-3" id="subject" name="subject" list="subject-list" maxlength="100" required value="{{ data.subject }}" placeholder="e.g. Biology">
     <label class="form-label" for="url">Link (optional)</label>
     <input class="form-control mb-3" id="url" name="url" type="url" maxlength="500" value="{{ data.url }}" placeholder="https://">
     <label class="form-label" for="body">Written note (optional, Markdown works)</label>

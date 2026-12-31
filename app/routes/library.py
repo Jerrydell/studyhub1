@@ -1,7 +1,7 @@
 """The sources library that students browse."""
 
 from flask import abort, render_template, request
-from flask_login import login_required
+from flask_login import current_user, login_required
 from sqlalchemy import func, or_
 
 from app.extensions import db
@@ -32,6 +32,6 @@ def library():
 @login_required
 def library_item(resource_id):
     resource = db.get_or_404(Resource, resource_id)
-    if not resource.is_published:
+    if not resource.is_published and not current_user.is_admin:
         abort(404)
     return render_template('library/view.html', resource=resource)

@@ -1,0 +1,25 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Past papers{% endblock %}
+{% block action %}<a class="btn btn-primary" href="{{ url_for('main.admin_paper') }}">+ New paper</a>{% endblock %}
+{% block admin %}
+{% for p in papers %}
+<div class="card mb-2"><div class="card-body item-row">
+    <div><strong>{{ p.title }}</strong>
+        <div class="small text-muted">{{ p.subject }} · {{ p.exam_type }} · {{ p.year }} · {{ p.pages|length }} page(s) · {{ '🟢 Published' if p.is_published else '🟡 Draft' }}</div></div>
+    <div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.paper', paper_id=p.id) }}">Preview</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_paper', paper_id=p.id) }}">Edit</a>
+        <form method="POST" action="{{ url_for('main.admin_publish', kind='paper', item_id=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="publish" value="{{ '0' if p.is_published else '1' }}">
+            <button class="btn btn-sm btn-outline-primary">{{ 'Unpublish' if p.is_published else 'Publish' }}</button>
+        </form>
+        <form method="POST" action="{{ url_for('main.admin_paper_delete', paper_id=p.id) }}" data-confirm="Delete this paper and its images permanently?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-danger">Delete</button>
+        </form>
+    </div>
+</div></div>
+{% else %}
+<div class="card empty"><span class="emoji">📄</span>No past papers yet.</div>
+{% endfor %}
+{% endblock %}

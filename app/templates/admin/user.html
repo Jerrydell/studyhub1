@@ -1,0 +1,28 @@
+{% extends "admin/layout.html" %}
+{% block heading %}{{ user.username }}{% endblock %}
+{% block admin %}
+<p class="text-muted">{{ user.email }} · {{ user.role }} · joined {{ user.created_at.strftime('%d %b %Y') }}{% if user.is_suspended %} · <span class="badge bg-danger">deactivated</span>{% endif %}</p>
+<div class="row g-3 mb-3">{% for label, value in stats.items() %}<div class="col-6 col-md-4"><div class="tint p-3 h-100"><div class="h3 mb-0">{{ value }}</div>{{ label }}</div></div>{% endfor %}</div>
+<div class="card card-body mb-3"><strong class="mb-2">Recent quizzes</strong>
+    {% for a in recent %}<div class="d-flex justify-content-between gap-2"><span>{{ a.quiz.title }} <small class="text-muted">{{ a.created_at.strftime('%d %b') }}</small></span><span>{{ a.score }}/{{ a.total }}</span></div>
+    {% else %}<span class="text-muted">None yet.</span>{% endfor %}
+    <small class="text-muted mt-2">Private notes are not shown to admins.</small></div>
+{% if manageable %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <form method="POST" action="{{ url_for('main.admin_suspend', user_id=user.id) }}" data-confirm="{{ 'Reactivate' if user.is_suspended else 'Deactivate' }} this account?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="suspend" value="{{ '0' if user.is_suspended else '1' }}">
+        <button class="btn {{ 'btn-success' if user.is_suspended else 'btn-warning' }}">{{ 'Reactivate' if user.is_suspended else 'Deactivate' }}</button></form>
+    {% if current_user.is_owner %}<form method="POST" action="{{ url_for('main.admin_role', user_id=user.id) }}" data-confirm="Change this account’s role?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="role" value="{{ 'student' if user.is_admin else 'admin' }}">
+        <button class="btn btn-outline-primary">{{ 'Remove admin' if user.is_admin else 'Make admin' }}</button></form>{% endif %}
+</div>
+<div class="card card-body border-danger">
+    <h2 class="h5">Delete permanently</h2>
+    <p>This removes the account with its notes, subjects, scores and {{ groups }} group(s) it created. It cannot be undone.</p>
+    <form method="POST" action="{{ url_for('main.admin_user_delete', user_id=user.id) }}" data-confirm="Permanently delete {{ user.username }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="form-label" for="email">Type <strong>{{ user.email }}</strong> to confirm</label>
+        <input class="form-control mb-2" id="email" name="email" required autocomplete="off">
+        <button class="btn btn-danger">Delete account</button></form>
+</div>
+{% endif %}
+{% endblock %}

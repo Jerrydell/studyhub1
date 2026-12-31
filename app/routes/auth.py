@@ -6,6 +6,7 @@ from app.forms import RegistrationForm, LoginForm
 from app.models import User
 from app.security import is_safe_path, rate_limit
 from app.routes import auth_bp
+from app.settings_store import get_setting
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
@@ -22,6 +23,10 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))
     
+    if get_setting('registrations_open') != '1':
+        flash('New sign-ups are closed for now.', 'warning')
+        return redirect(url_for('auth.login'))
+
     form = RegistrationForm()
     
     if form.validate_on_submit():

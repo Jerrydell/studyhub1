@@ -2,11 +2,15 @@
 {% block heading %}Activity{% endblock %}
 {% block admin %}
 <div class="list-group">
-{% for a in actions %}
+{% for a in actions.items %}
     <div class="list-group-item"><strong class="d-block">{{ a.action }}</strong>
         <small class="text-muted">{{ a.admin.username if a.admin else 'Deleted account' }} · {{ a.created_at.strftime('%d %b %Y, %H:%M') }} UTC</small></div>
 {% else %}
     <div class="list-group-item">Nothing recorded yet.</div>
 {% endfor %}
+</div>
+<div class="d-flex justify-content-between mt-3">
+    <span>{% if actions.has_prev %}<a href="{{ url_for('main.admin_log', page=actions.prev_num) }}">← Newer</a>{% endif %}</span>
+    <span>{% if actions.has_next %}<a href="{{ url_for('main.admin_log', page=actions.next_num) }}">Older →</a>{% endif %}</span>
 </div>
 {% endblock %}

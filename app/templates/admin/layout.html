@@ -6,8 +6,10 @@
     <div class="page-actions">{% block action %}{% endblock %}</div>
 </div>
 <nav class="admin-tabs" aria-label="Admin sections">
-    {% for endpoint, icon, label in [('main.admin_home','speedometer2','Overview'), ('main.admin_users','people','Users'), ('main.admin_sources','collection','Sources'), ('main.admin_quizzes','patch-question','Quizzes'), ('main.admin_announcements','megaphone','Announce'), ('main.admin_settings','sliders','Settings'), ('main.admin_log','clock-history','Activity')] %}
-    <a class="{{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>
+    {% for endpoints, icon, label in [(['admin_home'],'speedometer2','Overview'), (['admin_users','admin_user'],'people','Users'), (['admin_content','admin_sources','admin_source','admin_source_send'],'collection','Content'), (['admin_papers','admin_paper'],'file-earmark-text','Past papers'), (['admin_quizzes','admin_quiz','admin_quiz_draft'],'patch-question','Quizzes'), (['admin_ai'],'stars','AI'), (['admin_announcements'],'megaphone','Announce'), (['admin_reports'],'flag','Reports'), (['admin_log'],'clock-history','Activity'), (['admin_settings'],'sliders','Settings'), (['admin_backup'],'cloud-download','Backup')] %}
+    {% if label != 'Backup' or current_user.is_owner %}
+    <a class="{{ 'active' if request.endpoint and request.endpoint.split('.')[-1] in endpoints }}" href="{{ url_for('main.' ~ endpoints[0]) }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}</a>
+    {% endif %}
     {% endfor %}
 </nav>
 {% block admin %}{% endblock %}

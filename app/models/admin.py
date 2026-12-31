@@ -37,4 +37,4 @@ class AppSetting(db.Model):
     __tablename__ = 'app_settings'
 
     key = db.Column(db.String(50), primary_key=True)
-    value = db.Column(db.String(200), nullable=False)
+    value = db.Column(db.Text, nullable=False)

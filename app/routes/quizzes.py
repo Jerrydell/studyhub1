@@ -24,7 +24,8 @@ def quizzes():
 @login_required
 def take_quiz(quiz_id):
     quiz = db.get_or_404(Quiz, quiz_id)
-    if not quiz.is_published:
+    # Admins may preview a draft, but only published quizzes record scores
+    if not quiz.is_published and not (current_user.is_admin and request.method == 'GET'):
         abort(404)
     if request.method == 'GET':
         return render_template('quizzes/take.html', quiz=quiz)

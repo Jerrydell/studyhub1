@@ -161,3 +161,10 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
 @media (min-width:992px) { .admin-tabs { display:flex; flex-wrap:wrap; } .admin-tabs a { flex-direction:row; gap:.45rem; padding:.55rem .9rem; font-size:.85rem; } }
 @media (max-width:575.98px) { .save-bar .btn { flex:1; min-width:0; } }
 @media (max-width:575.98px) { .quick { grid-template-columns:1fr 1fr; } .quick > :last-child:nth-child(odd) { grid-column:1 / -1; } }
+
+.paper-page { max-width:100%; height:auto; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.math-block { display:block; max-width:100%; overflow-x:auto; overflow-y:hidden; }
+.katex { overflow-wrap:normal; }
+[data-math] > span, .md span:has(> .katex) { max-width:100%; }
+.katex-display { margin:.75em 0; overflow-x:auto; overflow-y:hidden; }
+.item-row form.d-flex .form-control { min-width:0; }

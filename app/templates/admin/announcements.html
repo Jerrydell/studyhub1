@@ -1,16 +1,32 @@
 {% extends "admin/layout.html" %}
 {% block heading %}Announce{% endblock %}
 {% block admin %}
-<div class="card"><div class="card-body">
-<h2 class="h4">📣 Send an announcement</h2>
-<p class="text-muted">It appears in every user's notifications.</p>
-<form method="POST" data-confirm="Send this to all users?">
+<form method="POST" action="{{ url_for('main.admin_announcements', item_id=notice.id if notice else None) }}" class="card card-body mb-3">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h5">{{ 'Edit announcement' if notice else 'New announcement' }}</h2>
     <label class="form-label" for="title">Title</label>
-    <input class="form-control mb-3" id="title" name="title" maxlength="100" required>
+    <input class="form-control mb-3" id="title" name="title" maxlength="100" required value="{{ notice.title if notice else '' }}">
     <label class="form-label" for="message">Message</label>
-    <textarea class="form-control mb-3" id="message" name="message" maxlength="300" rows="3" required></textarea>
-    <button class="btn btn-primary">Send</button>
+    <textarea class="form-control mb-3" id="message" name="message" maxlength="300" rows="3" required>{{ notice.message if notice else '' }}</textarea>
+    <label class="form-label" for="audience">Send to</label>
+    <select class="form-select mb-2" id="audience" name="audience">
+        {% for value, label in [('all','All users'), ('group','One study group'), ('user','One user')] %}<option value="{{ value }}" {% if notice and notice.audience == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select class="form-select mb-2" name="group" aria-label="Group (for one study group)">
+        <option value="">Group, if sending to one group</option>
+        {% for g in groups %}<option value="{{ g.id }}" {% if notice and notice.audience == 'group' and notice.target_id == g.id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <input class="form-control mb-3" name="email" type="email" value="{{ target_email }}" placeholder="Email, if sending to one user" aria-label="User email">
+    <div class="save-bar">
+        <button class="btn btn-outline-secondary" name="action" value="draft">Save draft</button>
+        <button class="btn btn-primary" name="action" value="publish">Publish</button>
+    </div>
 </form>
+{% for a in announcements %}
+<div class="card mb-2"><div class="card-body item-row">
+    <div><strong>{{ a.title }}</strong><div class="small text-muted">{{ a.message }} · {{ a.audience }} · {{ '🟢 Sent' if a.is_published else '🟡 Draft' }}</div></div>
+    <div><a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.admin_announcements', item_id=a.id) }}">Edit</a>
+        <form method="POST" action="{{ url_for('main.admin_announcement_delete', item_id=a.id) }}" data-confirm="Delete this announcement for everyone?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-danger">Delete</button></form></div>
 </div></div>
+{% endfor %}
 {% endblock %}

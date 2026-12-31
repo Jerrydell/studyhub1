@@ -103,6 +103,10 @@ def run_migrations_online():
     connectable = create_engine(normalise_db_url(direct_url)) if direct_url else get_engine()
 
     with connectable.connect() as connection:
+        if connection.dialect.name == 'sqlite':
+            # Rebuilding a table must not cascade-delete the rows that point to it
+            connection.exec_driver_sql('PRAGMA foreign_keys=OFF')
+            connection.commit()
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),

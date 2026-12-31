@@ -6,12 +6,12 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, or_
 
-from app.admin_tools import admin_required, ai_daily_limit, record
+from app.admin_tools import admin_required, record
 from app.ai_service import AIError, call_ai, parse_json
 from app.charts import daily_counts
 from app.extensions import db
 from app.models import (
-    AdminAction, AppSetting, Note, Notification, Quiz, QuizAttempt, QuizQuestion, Resource,
+    AdminAction, Note, Notification, Quiz, QuizAttempt, QuizQuestion, Resource,
     StudyGroup, User, group_members, group_resources
 )
 from app.quiz_tools import MAX_QUESTIONS, clean_question, questions_from_ai, questions_from_form
@@ -52,8 +52,13 @@ def admin_users():
         like = f"%{q.lower()}%"
         query = query.filter(or_(func.lower(User.username).like(like),
                                  func.lower(User.email).like(like)))
+    show = request.args.get('show', '')
+    if show == 'admins':
+        query = query.filter(User.role != 'student')
+    elif show == 'deactivated':
+        query = query.filter(User.is_suspended.is_(True))
     users = query.order_by(User.created_at.desc(), User.id.desc()).paginate(per_page=30, error_out=False)
-    return render_template('admin/users.html', users=users, q=q)
+    return render_template('admin/users.html', users=users, q=q, show=show)
 
 
 def _manageable(user_id):
@@ -69,7 +74,7 @@ def _manageable(user_id):
 def admin_suspend(user_id):
     user = _manageable(user_id)
     user.is_suspended = request.form.get('suspend') == '1'
-    verb = 'Suspended' if user.is_suspended else 'Restored'
+    verb = 'Deactivated' if user.is_suspended else 'Reactivated'
     record(f'{verb} {user.email}')
     db.session.commit()
     flash(f'{verb} {user.username}.', 'success')
@@ -155,44 +160,10 @@ def admin_source_delete(resource_id):
     return redirect(url_for('main.admin_sources'))
 
 
-@main_bp.route('/admin/announcements', methods=['GET', 'POST'])
-@admin_required
-def admin_announcements():
-    if request.method == 'POST':
-        title = request.form.get('title', '').strip()
-        message = request.form.get('message', '').strip()
-        if not 2 <= len(title) <= 100 or not 2 <= len(message) <= 300:
-            flash('Add a title (up to 100 characters) and a message (up to 300).', 'danger')
-        else:
-            ids = db.session.scalars(db.select(User.id).where(User.is_suspended.is_(False))).all()
-            db.session.add_all(Notification(user_id=i, title=title, message=message, icon='📣') for i in ids)
-            record(f'Announcement to {len(ids)} users: {title}')
-            db.session.commit()
-            flash(f'Sent to {len(ids)} users.', 'success')
-            return redirect(url_for('main.admin_announcements'))
-    return render_template('admin/announcements.html')
-
-
-@main_bp.route('/admin/settings', methods=['GET', 'POST'])
-@admin_required
-def admin_settings():
-    if request.method == 'POST':
-        limit = request.form.get('ai_daily_limit', type=int)
-        if limit is None or not 1 <= limit <= 500:
-            flash('Enter a number from 1 to 500.', 'danger')
-        else:
-            db.session.merge(AppSetting(key='ai_daily_limit', value=str(limit)))
-            record(f'Set daily AI limit to {limit}')
-            db.session.commit()
-            flash('Settings saved.', 'success')
-        return redirect(url_for('main.admin_settings'))
-    return render_template('admin/settings.html', ai_limit=ai_daily_limit())
-
-
 @main_bp.route('/admin/log')
 @admin_required
 def admin_log():
-    actions = AdminAction.query.order_by(AdminAction.id.desc()).limit(100).all()
+    actions = AdminAction.query.order_by(AdminAction.id.desc()).paginate(per_page=50, error_out=False)
     return render_template('admin/log.html', actions=actions)
 
 

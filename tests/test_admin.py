@@ -24,7 +24,8 @@ def people(app, make_user):
 
 
 PAGES = ['/admin', '/admin/users', '/admin/sources', '/admin/sources/new',
-         '/admin/announcements', '/admin/settings', '/admin/log']
+         '/admin/announcements', '/admin/settings', '/admin/log', '/admin/ai', '/admin/content',
+         '/admin/reports', '/admin/papers', '/admin/papers/new', '/admin/quizzes']
 
 
 @pytest.mark.parametrize('path', PAGES)
@@ -90,7 +91,8 @@ def test_announcement_reaches_users_and_is_logged(app, people):
 
 def test_daily_ai_limit_is_enforced(app, people, monkeypatch):
     monkeypatch.setattr('app.routes.ai.call_ai', lambda *a, **k: 'ok')
-    people['admin'].post('/admin/settings', data={'ai_daily_limit': '2'})
+    people['admin'].post('/admin/ai', data={'ai_daily_limit': '2', 'ai_level': 'shs', 'ai_length': 'short',
+                                          'feature': ['ai_chat_followup']})
     app.config['RATELIMIT_ENABLED'] = True
     codes = [people['student'].post('/ai/chat-followup', json={'message': 'hi'}).status_code
              for _ in range(3)]

@@ -118,7 +118,9 @@ function showCard(index) {
     isFlipped = false;
     document.getElementById('flashcard').style.transform = 'rotateY(0deg)';
     document.getElementById('card-front').textContent = cards[index].front;
+    formatMath(document.getElementById('card-front'));
     document.getElementById('card-back').textContent = cards[index].back;
+    formatMath(document.getElementById('card-back'));
     document.getElementById('current-card').textContent = index + 1;
     const pct = ((index + 1) / cards.length) * 100;
     document.getElementById('progress-bar').style.width = pct + '%';

@@ -1,0 +1,31 @@
+{% extends "admin/layout.html" %}
+{% block heading %}AI management{% endblock %}
+{% block admin %}
+<form method="POST" class="card card-body mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4"><label class="form-label" for="ai_level">Learning level</label><select class="form-select" id="ai_level" name="ai_level">{% for k, v in levels.items() %}<option value="{{ k }}" {% if k == values.ai_level %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-md-4"><label class="form-label" for="ai_length">Answer length</label><select class="form-select" id="ai_length" name="ai_length">{% for k, v in lengths.items() %}<option value="{{ k }}" {% if k == values.ai_length %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-md-4"><label class="form-label" for="limit">Requests per user per day</label><input class="form-control" id="limit" name="ai_daily_limit" type="number" min="1" max="500" value="{{ values.ai_daily_limit }}" required></div>
+    </div>
+    <label class="form-label" for="ai_style">Tutor behaviour and teaching style</label>
+    <textarea class="form-control mb-3" id="ai_style" name="ai_style" rows="3" maxlength="1000" placeholder="e.g. Use Ghanaian examples. Encourage the student.">{{ values.ai_style }}</textarea>
+    <label class="form-label" for="ai_models">OpenRouter models, in order of preference</label>
+    <input class="form-control" id="ai_models" name="ai_models" maxlength="500" value="{{ values.ai_models }}" placeholder="{{ default_models }}">
+    <p class="small text-muted">Leave empty to use OPENROUTER_MODELS from Vercel, or the defaults. The API key stays on the server.</p>
+    <strong class="mb-2">Features students can use</strong>
+    <div class="row g-2 mb-3">{% set off = values.ai_disabled.split(',') %}
+        {% for key, label in features.items() %}<div class="col-6 col-md-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="feature" value="{{ key }}" id="f-{{ key }}" {% if key not in off %}checked{% endif %}><label class="form-check-label" for="f-{{ key }}">{{ label }}</label></div></div>{% endfor %}
+    </div>
+    <div class="save-bar"><button class="btn btn-primary">Save AI settings</button></div>
+</form>
+{% set peak = [trend|map(attribute=1)|max, 1]|max %}
+<figure class="card card-body mb-3"><figcaption><strong>Model calls, last 14 days</strong></figcaption>
+    <div class="bars">{% for label, n in trend %}<div class="bar" title="{{ label }}: {{ n }}"><span>{{ n or '' }}</span><i style="height:{{ (n * 100 / peak)|round|int }}%"></i></div>{% endfor %}</div></figure>
+<div class="card card-body mb-3"><strong class="mb-2">Usage by feature</strong>
+    {% for feature, total, failed in by_feature %}<div class="d-flex justify-content-between gap-2"><span>{{ features.get(feature, feature) }}</span><span class="text-muted">{{ total }} calls · {{ failed or 0 }} failed</span></div>
+    {% else %}<span class="text-muted">No AI calls yet.</span>{% endfor %}</div>
+<div class="card card-body"><strong class="mb-2">Recent errors</strong>
+    {% for e in errors %}<div class="mb-2"><small class="text-muted">{{ e.created_at.strftime('%d %b %H:%M') }} UTC · {{ e.model }}</small><div>{{ e.error }}</div></div>
+    {% else %}<span class="text-muted">No errors.</span>{% endfor %}</div>
+{% endblock %}

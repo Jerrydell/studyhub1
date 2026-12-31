@@ -1,0 +1,22 @@
+{% extends "admin/layout.html" %}
+{% block heading %}Reports{% endblock %}
+{% block admin %}
+<div class="d-flex gap-2 mb-3">
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'open' else 'btn-outline-primary' }}" href="{{ url_for('main.admin_reports') }}">Open</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'resolved' else 'btn-outline-primary' }}" href="{{ url_for('main.admin_reports', status='resolved') }}">Resolved</a>
+</div>
+{% for r in reports %}
+<div class="card card-body mb-3">
+    <strong>#{{ r.id }} · {{ kinds.get(r.kind, r.kind) }}</strong>
+    <small class="text-muted">{{ r.reporter.email if r.reporter else 'Deleted account' }} · {{ r.created_at.strftime('%d %b %Y') }}</small>
+    <p class="my-2" style="white-space:pre-wrap">{{ r.message }}</p>
+    {% if r.page %}<p><a href="{{ r.page }}">Open the page reported</a></p>{% endif %}
+    <form method="POST" action="{{ url_for('main.admin_report', report_id=r.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if r.status == 'open' %}<input class="form-control mb-2" name="resolution" maxlength="500" placeholder="Reply to the student (optional)" aria-label="Reply">
+        <div class="save-bar"><button class="btn btn-success">Mark resolved</button></div>
+        {% else %}<p class="text-muted">{{ r.resolution }}</p><input type="hidden" name="action" value="reopen"><button class="btn btn-sm btn-outline-primary">Reopen</button>{% endif %}
+    </form>
+</div>
+{% else %}<div class="card empty"><span class="emoji">✅</span>No {{ status }} reports.</div>{% endfor %}
+{% endblock %}

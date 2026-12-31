@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Past questions - StudyHub{% endblock %}
+{% block content %}
+<h1 class="mb-3">📄 Past questions</h1>
+<form class="row g-2 mb-4">
+    {% for name, label in [('subject','All subjects'), ('exam_type','All exams'), ('year','All years')] %}
+    <div class="col-12 col-md"><select class="form-select" name="{{ name }}" aria-label="{{ label }}"><option value="">{{ label }}</option>{% for v in options[name] %}<option value="{{ v }}" {% if chosen[name] == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    {% endfor %}
+    <div class="col-12 col-md-auto"><button class="btn btn-primary w-100">Show</button></div>
+</form>
+<div class="row g-3">
+    {% for p in papers %}
+    <div class="col-12 col-md-6 col-xl-4"><a class="tile tint" href="{{ url_for('main.paper', paper_id=p.id) }}">
+        <span class="emoji" aria-hidden="true">{{ p.subject|subject_emoji }}</span><strong class="d-block">{{ p.title }}</strong>
+        <small>{{ p.subject }} · {{ p.exam_type }} · {{ p.year }}{% if p.paper %} · {{ p.paper }}{% endif %}</small></a></div>
+    {% else %}<div class="col-12"><div class="card empty"><span class="emoji">🌱</span>No past questions here yet.</div></div>{% endfor %}
+</div>
+{% endblock %}

@@ -59,6 +59,11 @@ class SharedNote(db.Model):
 class Notification(db.Model):
     __tablename__ = 'notifications'
 
+    # Set for announcements, so editing or withdrawing one updates what users see
+    announcement_id = db.Column(
+        db.Integer, db.ForeignKey('announcements.id', ondelete='CASCADE',
+                                  name='fk_notifications_announcement'), index=True)
+
     id = db.Column(db.Integer, primary_key=True)
     user_id = owner_key('users.id')
     title = db.Column(db.String(100), nullable=False)

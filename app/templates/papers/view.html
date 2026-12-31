@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.title }} - StudyHub{% endblock %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.papers') }}">← Past questions</a>
+<h1>{{ paper.title }}</h1>
+<p class="text-muted">{{ paper.subject }} · {{ paper.exam_type }} · {{ paper.year }}{% if paper.paper %} · {{ paper.paper }}{% endif %}{% if not paper.is_published %} · Draft preview{% endif %}</p>
+{% if paper.description %}<p style="white-space:pre-wrap">{{ paper.description }}</p>{% endif %}
+{% for page in paper.pages %}
+<figure class="text-center">
+    <a href="{{ page.url|delivery_url(2000) }}" target="_blank" rel="noopener">
+        <img class="paper-page" loading="lazy" alt="{{ paper.title }}, page {{ loop.index }}"
+             src="{{ page.url|delivery_url(800) }}"
+             srcset="{{ page.url|delivery_url(400) }} 400w, {{ page.url|delivery_url(800) }} 800w, {{ page.url|delivery_url(1600) }} 1600w"
+             sizes="(max-width: 768px) 100vw, 800px" {% if page.width %}width="{{ page.width }}" height="{{ page.height }}"{% endif %}>
+    </a>
+    <figcaption class="small text-muted">Page {{ loop.index }} · tap to enlarge</figcaption>
+</figure>
+{% else %}<div class="card empty">No pages yet.</div>{% endfor %}
+<a href="{{ url_for('main.report', page=request.path) }}">🚩 Report a problem with this paper</a>
+{% endblock %}
