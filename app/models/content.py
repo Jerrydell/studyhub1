@@ -1,4 +1,5 @@
 from app.extensions import db
+from app.plain_text import plain_text
 from app.models.base import created_column, owner_key, utcnow
 
 
@@ -56,9 +57,8 @@ class Note(db.Model):
 
     @property
     def preview(self):
-        if len(self.content) > 100:
-            return self.content[:100] + '...'
-        return self.content
+        text = plain_text(self.content)
+        return text[:100] + '...' if len(text) > 100 else text
 
     @property
     def progress_badge(self):

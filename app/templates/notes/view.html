@@ -107,7 +107,7 @@
 <!-- Note Content -->
 <div class="card shadow-sm mb-4">
     <div class="card-body p-4">
-        <div class="note-content">{{ note.content }}</div>
+        <div class="note-content" data-markdown>{{ note.content }}</div>
     </div>
 </div>
 
@@ -226,7 +226,7 @@
                     <i class="bi bi-clipboard"></i> Copy
                 </button>
             </div>
-            <div id="ai-result-text" class="ai-result-box">
+            <div id="ai-result-text" class="ai-result-box md">
             </div>
         </div>
 
@@ -239,7 +239,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/markdown.js') }}"></script>
 <script>
 const noteId = {{ note.id }};
 const csrfToken = "{{ csrf_token() }}";

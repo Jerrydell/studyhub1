@@ -1,5 +1,4 @@
 """Ai routes."""
-import re
 from datetime import datetime
 from flask import (
     render_template,
@@ -26,6 +25,7 @@ from app.access import can_study
 from app.extensions import db
 from app.models import Subject, Note
 from app.security import clean_color, json_body, rate_limit
+from app.plain_text import plain_text
 from app.routes import main_bp
 
 
@@ -129,7 +129,7 @@ Note Title: {note.title}
 Note Content: {note.content}"""
     cards = parse_json(call_ai(prompt, max_tokens=1500), '[', ']')
     cards = [
-        {'front': str(c['front']), 'back': str(c['back'])}
+        {'front': plain_text(str(c['front'])), 'back': plain_text(str(c['back']))}
         for c in cards if isinstance(c, dict) and 'front' in c and 'back' in c
     ] if isinstance(cards, list) else []
     if cards:
@@ -180,7 +180,7 @@ Generate one exam per subject, spread them out at least 1 week apart, starting 2
 
     suggestions = parse_json(call_ai(prompt, max_tokens=1000), '[', ']')
     suggestions = [
-        {key: str(item.get(key, '')) for key in ('subject_name', 'exam_date', 'notes')}
+        {key: plain_text(str(item.get(key, ''))) for key in ('subject_name', 'exam_date', 'notes')}
         for item in suggestions if isinstance(item, dict)
     ] if isinstance(suggestions, list) else []
     if suggestions:
@@ -225,12 +225,6 @@ Write it as a proper study note a student can learn from:"""
             return render_template('ai_note_generator.html', title='AI Note Generator',
                                    subjects=subjects, generated_content=None,
                                    topic=topic, subject_id=subject_id)
-
-        # Clean markdown symbols from generated content
-        generated_content = re.sub(r'\*\*(.+?)\*\*', r'\1', generated_content)  # Remove **bold**
-        generated_content = re.sub(r'\*(.+?)\*', r'\1', generated_content)       # Remove *italic*
-        generated_content = re.sub(r'^#{1,6}\s+', '', generated_content, flags=re.MULTILINE)  # Remove headers
-        generated_content = re.sub(r'^\s*[-*]\s+', '• ', generated_content, flags=re.MULTILINE)  # Clean bullets
 
         return render_template('ai_note_generator.html',
                                title='AI Note Generator',
@@ -310,12 +304,12 @@ Note Content: {note.content}"""
     branches = data.get('branches') if isinstance(data, dict) else None
     if isinstance(branches, list):
         cleaned = [{
-            'name': str(b.get('name', '')),
+            'name': plain_text(str(b.get('name', ''))),
             'color': clean_color(b.get('color'), '#667eea'),
-            'children': [str(c) for c in b['children']] if isinstance(b.get('children'), list) else []
+            'children': [plain_text(str(c)) for c in b['children']] if isinstance(b.get('children'), list) else []
         } for b in branches[:8] if isinstance(b, dict)]
         if cleaned:
-            return jsonify({'mindmap': {'center': str(data.get('center', note.title)),
+            return jsonify({'mindmap': {'center': plain_text(str(data.get('center', note.title))),
                                         'branches': cleaned}})
     return jsonify({'error': 'Could not generate mind map. Please try again.'})
 

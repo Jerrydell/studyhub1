@@ -19,6 +19,11 @@ DEFAULT_MODELS = [
 ]
 REQUEST_TIMEOUT = 20
 TOTAL_TIMEOUT = 45
+STYLE = (
+    "Write clear, well-structured Markdown that is easy to read on a phone: short headings, "
+    "short paragraphs and bullet or numbered lists. Use a table only when it helps, with at most "
+    "three short columns. Never use HTML tags. If asked for JSON, return only the JSON."
+)
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +50,8 @@ def call_ai(prompt: str, max_tokens: int = 1024) -> str:
             break
         payload = json.dumps({
             "model": model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [{"role": "system", "content": STYLE},
+                         {"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
         }).encode("utf-8")
         req = urllib.request.Request(

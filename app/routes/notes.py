@@ -19,6 +19,7 @@ from app.extensions import db
 from app.forms import NoteForm
 from app.models import Subject, Note
 from app.security import clean_color, json_body, safe_referrer
+from app.plain_text import plain_text
 from app.routes import main_bp
 
 
@@ -270,7 +271,7 @@ def export_note_pdf(note_id):
         # Content
         content_style = ParagraphStyle('Content', parent=styles['Normal'],
                                        fontSize=12, leading=18, spaceAfter=8)
-        for line in note.content.split('\n'):
+        for line in plain_text(note.content).split('\n'):
             if line.strip():
                 story.append(Paragraph(escape(line.strip()), content_style))
             else:

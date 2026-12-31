@@ -78,8 +78,11 @@
 
             <div class="mb-3">
                 <label class="form-label fw-bold">Note Content</label>
-                <textarea name="content" class="form-control" rows="15" required>{{ generated_content }}</textarea>
-                <small class="text-muted">You can edit the content before saving</small>
+                <div class="note-content mb-2" data-markdown>{{ generated_content }}</div>
+                <details>
+                    <summary class="mb-2">Edit the text before saving</summary>
+                    <textarea name="content" id="note-content-input" class="form-control" rows="15">{{ generated_content }}</textarea>
+                </details>
             </div>
 
             <div class="mb-3">
@@ -164,6 +167,10 @@
 {% block extra_js %}
 <script>
 const topic = {{ (topic or '')|tojson }};
+document.getElementById('note-content-input')?.addEventListener('input', event => {
+    formatMarkdown(document.querySelector('[data-markdown]'), event.target.value);
+});
+
 const noteContent = {{ (generated_content or '')|tojson }}.substring(0, 1000);
 let chatHistory = [];
 
@@ -238,14 +245,14 @@ function appendMessage(role, text) {
 
     const bubble = document.createElement('div');
     bubble.className = 'p-3 rounded';
-    bubble.style.cssText = 'max-width:85%;' + (isAI ? 'background:white;border:1px solid #dee2e6;' : 'background:#0d6efd;color:white;');
+    bubble.style.cssText = 'max-width:85%;overflow-x:auto;';
+    bubble.classList.add(isAI ? 'bubble-ai' : 'bubble-me');
     if (isAI) {
         const name = document.createElement('small');
         name.className = 'text-muted d-block mb-1 fw-bold';
         name.textContent = 'ABA-TECH AI';
         const body = document.createElement('div');
-        body.style.whiteSpace = 'pre-wrap';
-        body.textContent = text;
+        formatMarkdown(body, text);
         bubble.append(name, body);
     } else {
         bubble.textContent = text;

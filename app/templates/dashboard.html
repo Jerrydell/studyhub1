@@ -56,13 +56,12 @@
             <button class="btn btn-outline-primary" id="generate-plan-btn">Make my plan</button>
         </div>
         <div id="plan-loading" class="text-center py-3 d-none"><div class="spinner-border text-primary" role="status"></div></div>
-        <div id="plan-result" class="ai-result-box d-none mt-3"></div>
+        <div id="plan-result" class="ai-result-box md d-none mt-3"></div>
     </div>
 </section>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/markdown.js') }}"></script>
 <script>
 const csrfToken = "{{ csrf_token() }}";
 
@@ -82,6 +81,7 @@ document.getElementById('generate-plan-btn').addEventListener('click', async () 
         });
         const data = await res.json();
         document.getElementById('plan-loading').classList.add('d-none');
+        document.getElementById('plan-result').classList.add('md');
         document.getElementById('plan-result').innerHTML = renderMarkdown(data.result);
         document.getElementById('plan-result').classList.remove('d-none');
         document.getElementById('plan-result').scrollIntoView({behavior:'smooth', block:'nearest'});

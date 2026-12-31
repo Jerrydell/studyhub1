@@ -1,18 +1,38 @@
-// Minimal Markdown renderer. All input is HTML-escaped first, so the only
-// tags in the output are the ones added here.
+// Shows AI and note text as formatted Markdown (headings, lists, tables).
+// marked does the formatting; DOMPurify removes anything unsafe before it reaches the page.
 function renderMarkdown(text) {
-    const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
-    return String(text ?? '')
-        .replace(/[&<>"']/g, c => entities[c])
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/^[*-] (.+)/gm, '<li>$1</li>')
-        .replace(/^\d+\. (.+)/gm, '<li>$1</li>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>')
-        .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-        .replace(/^### (.+)/gm, '<h6 class="mt-3 mb-1">$1</h6>')
-        .replace(/^## (.+)/gm, '<h5 class="mt-3 mb-1">$1</h5>')
-        .replace(/^# (.+)/gm, '<h4 class="mt-3 mb-1">$1</h4>')
-        .replace(/\n/g, '<br>');
+    const source = String(text ?? '');
+    if (!window.marked || !window.DOMPurify) {
+        // Libraries did not load: show the plain text safely
+        const box = document.createElement('div');
+        box.textContent = source;
+        return box.innerHTML.replace(/\n/g, '<br>');
+    }
+    const html = DOMPurify.sanitize(marked.parse(source, {gfm: true, breaks: true}), {
+        ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'strong', 'em', 'del',
+                       'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a',
+                       'table', 'thead', 'tbody', 'tr', 'th', 'td'],
+        ALLOWED_ATTR: ['href', 'start', 'align'],
+    });
+    // Label every cell with its column name, so phones can stack rows instead of scrolling sideways
+    const page = document.createElement('template');
+    page.innerHTML = html;
+    page.content.querySelectorAll('table').forEach(table => {
+        const headings = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+        table.querySelectorAll('tbody tr').forEach(row => {
+            [...row.children].forEach((cell, i) => cell.setAttribute('data-label', headings[i] ?? ''));
+        });
+        const box = document.createElement('div');
+        box.className = 'md-table';
+        table.replaceWith(box);
+        box.append(table);
+    });
+    return page.innerHTML;
 }
 
-if (typeof module !== 'undefined') module.exports = renderMarkdown;
+function formatMarkdown(element, text) {
+    element.classList.add('md');
+    element.innerHTML = renderMarkdown(text ?? element.textContent);
+}
+
+document.querySelectorAll('[data-markdown]').forEach(element => formatMarkdown(element));
