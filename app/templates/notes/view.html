@@ -27,7 +27,7 @@
 {% endif %}
 
 <!-- Note Header -->
-<div class="card shadow-sm mb-4" id="note-card" style="border-left: 5px solid {{ note.subject.color }}; background-color: {{ note.color or "#ffffff" }};">
+<div class="card shadow-sm mb-4" id="note-card" style="border-left: 5px solid {{ note.subject.color }}; background-color: {{ note.color or"#ffffff" }};">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-start">
             <div class="flex-grow-1">
@@ -41,7 +41,7 @@
                 </h2>
                 
                 <div class="d-flex gap-3 flex-wrap">
-                    <span class="badge" style="background-color: {{ note.subject.color }};">
+                    <span class="badge" style="background-color: {{ note.subject.color }}">
                         <i class="bi bi-folder2"></i> {{ note.subject.name }}
                     </span>
                     <small class="text-muted">
@@ -63,7 +63,7 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                     {% if is_owner %}
                     <li>
-                        <form method="POST" action="{{ url_for('main.toggle_pin_note', note_id=note.id) }}" style="margin: 0;">
+                        <form method="POST" action="{{ url_for('main.toggle_pin_note', note_id=note.id) }}" style="margin: 0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="dropdown-item">
                                 {% if note.is_pinned %}
@@ -178,8 +178,8 @@
 
 <!-- ✨ AI Assistant Panel -->
 <div class="card shadow-sm mt-4" id="ai-panel">
-    <div class="card-header bg-dark text-white d-flex align-items-center">
-        <span style="font-size:1.3rem;">✨</span>
+    <div class="card-header d-flex align-items-center">
+        <span style="font-size:1.3rem">✨</span>
         <strong class="ms-2">AI Study Assistant</strong>
         <span class="badge bg-warning text-dark ms-2">AI-generated</span>
     </div>
@@ -207,7 +207,7 @@
         <div class="input-group mb-3">
             <input type="text" id="ai-question" class="form-control"
                    placeholder="Ask a question about this note...">
-            <button class="btn btn-dark" id="ai-chat-btn">
+            <button class="btn btn-outline-primary" id="ai-chat-btn">
                 <i class="bi bi-send"></i> Ask
             </button>
         </div>
@@ -236,44 +236,6 @@
 {% endblock %}
 
 {% block extra_css %}
-<style>
-    .note-content {
-        background: #ffffff;
-        color: #1a1a1a;
-        padding: 2rem;
-        border-radius: 10px;
-        border-left: 4px solid {{ note.subject.color }};
-        white-space: pre-wrap;
-        font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-        line-height: 1.9;
-        font-size: 1rem;
-        border: 1px solid #e2e8f0;
-        border-left: 4px solid {{ note.subject.color }};
-    }
-    .ai-result-box {
-        background: #f0f6ff;
-        border-left: 4px solid #0d6efd;
-        padding: 1.1rem 1.25rem;
-        border-radius: 0 10px 10px 0;
-        font-size: 0.92rem;
-        line-height: 1.85;
-        color: #0f172a;
-    }
-    /* Dark mode overrides */
-    body.dark-mode .note-content {
-        background: #0f1e38 !important;
-        color: #f1f5f9 !important;
-        border-color: #1e3a5f !important;
-        border-left-color: {{ note.subject.color }} !important;
-    }
-    body.dark-mode .ai-result-box {
-        background: #0c1d38 !important;
-        color: #e2e8f0 !important;
-        border-left-color: #3b82f6 !important;
-    }
-    body.dark-mode .ai-result-box strong { color: #93c5fd !important; }
-    body.dark-mode .ai-result-box code { background: #1e3a5f !important; color: #7dd3fc !important; }
-</style>
 {% endblock %}
 
 {% block extra_js %}

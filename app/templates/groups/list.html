@@ -2,80 +2,6 @@
 {% block title %}Study Groups - StudyHub{% endblock %}
 
 {% block extra_css %}
-<style>
-.sh-overlay {
-    display: none;
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.65);
-    z-index: 99999;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: 80px;
-}
-.sh-overlay.active {
-    display: flex;
-}
-.sh-modal {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 24px;
-    width: 92%;
-    max-width: 440px;
-    position: relative;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-    max-height: 85vh;
-    overflow-y: auto;
-}
-body.dark-mode .sh-modal {
-    background: #111827;
-    color: #f1f5f9;
-}
-body.dark-mode .sh-modal .form-control {
-    background: #1e293b !important;
-    color: #f1f5f9 !important;
-    border-color: rgba(255,255,255,0.15) !important;
-}
-body.dark-mode .sh-modal label {
-    color: #cbd5e1 !important;
-}
-.sh-modal h5 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    margin-bottom: 20px;
-    color: #0f172a;
-}
-body.dark-mode .sh-modal h5 { color: #f1f5f9; }
-.sh-modal .form-control {
-    border: 1.5px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 0.9rem;
-    width: 100%;
-    margin-top: 5px;
-    color: #0f172a;
-    background: #ffffff;
-}
-.sh-modal .form-control:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
-}
-.sh-modal label {
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: #334155;
-    display: block;
-    margin-bottom: 4px;
-}
-.sh-modal .mb-3 { margin-bottom: 16px; }
-.sh-footer {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 20px;
-}
-</style>
 {% endblock %}
 
 {% block content %}
@@ -129,7 +55,7 @@ body.dark-mode .sh-modal h5 { color: #f1f5f9; }
 {% else %}
 <div class="card">
     <div class="card-body text-center py-5">
-        <i class="bi bi-people text-muted" style="font-size:4rem;"></i>
+        <i class="bi bi-people text-muted" style="font-size:4rem"></i>
         <h4 class="mt-3">No Study Groups Yet</h4>
         <p class="text-muted">Create a group or join one with an invite code!</p>
         <div class="d-flex justify-content-center gap-3">
@@ -180,7 +106,7 @@ body.dark-mode .sh-modal h5 { color: #f1f5f9; }
                 <label>Invite Code</label>
                 <input type="text" name="invite_code" class="form-control"
                        placeholder="Enter 8-character code" maxlength="8"
-                       style="letter-spacing:0.3rem; font-weight:700; text-align:center; font-size:1.1rem;" required>
+                       style="letter-spacing:0.3rem; font-weight:700; text-align:center; font-size:1.1rem" required>
                 <small class="text-muted mt-1 d-block">Ask your group admin for the invite code</small>
             </div>
             <div class="sh-footer">

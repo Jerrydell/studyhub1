@@ -2,7 +2,7 @@
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import Subject, Note
+from app.models import ExamDate, Note, Subject, utcnow
 from app.routes import main_bp
 
 
@@ -40,8 +40,15 @@ def dashboard():
     total_subjects = current_user.subjects.count()
     total_notes = Note.query.join(Subject).filter(Subject.user_id == current_user.id).count()
     
+    now = utcnow()
+    next_exam = current_user.exam_dates.filter(
+        ExamDate.exam_date >= now.replace(hour=0, minute=0, second=0, microsecond=0)
+    ).order_by(ExamDate.exam_date).first()
+
     return render_template(
-        'dashboard.html', 
+        'dashboard.html',
+        next_exam=next_exam,
+        days_left=(next_exam.exam_date.date() - now.date()).days if next_exam else None,
         title='Dashboard',
         subjects=subjects,
         recent_notes=recent_notes,

@@ -1,171 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - StudyHub{% endblock %}
+{% block title %}Home - StudyHub{% endblock %}
 
 {% block content %}
+<h1 class="mb-3">Hi {{ current_user.username.split()[0] }} 👋</h1>
 
-<!-- Welcome Header -->
-<div class="row mb-4">
-    <div class="col">
-        <h2>
-            <i class="bi bi-speedometer2"></i> Welcome, {{ current_user.username }}!
-        </h2>
-        <p class="text-muted">Here's your study overview</p>
-    </div>
+<section class="hero mb-4">
+    {% if next_exam %}
+    <p class="mb-1">{% if days_left == 0 %}Exam today{% elif days_left == 1 %}Exam tomorrow{% else %}Next exam in {{ days_left }} days{% endif %}</p>
+    <h2 class="mb-3">{{ next_exam.subject_name }}</h2>
+    <a class="btn btn-warning" href="{{ url_for('main.pomodoro') }}">Start a study session</a>
+    {% else %}
+    <p class="mb-1">No exam dates yet</p>
+    <h2 class="mb-3">Plan your next exam</h2>
+    <a class="btn btn-warning" href="{{ url_for('main.exams') }}">Add an exam date</a>
+    {% endif %}
+</section>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 m-0">Your subjects</h2>
+    <a href="{{ url_for('main.create_subject') }}" class="btn btn-primary btn-sm">Add subject</a>
 </div>
-
-<!-- Quick Stats -->
-<div class="row g-4 mb-5">
-    
-    <!-- Subjects Card -->
-    <div class="col-md-4">
-        <div style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:16px;padding:24px;box-shadow:0 6px 24px rgba(29,78,216,0.35);position:relative;overflow:hidden;min-height:110px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <div style="color:rgba(255,255,255,0.75);font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;">📁 Total Subjects</div>
-                    <div style="color:#ffffff;font-size:2.8rem;font-weight:900;line-height:1;">{{ total_subjects }}</div>
-                </div>
-                <i class="bi bi-folder2-open" style="font-size:3rem;color:rgba(255,255,255,0.15);"></i>
-            </div>
-        </div>
+{% if subjects %}
+<div class="row g-3 mb-4">
+    {% for subject in subjects %}
+    <div class="col-6 col-md-4 col-xl-3">
+        <a class="tile tint" href="{{ url_for('main.view_subject', subject_id=subject.id) }}">
+            <span class="emoji" aria-hidden="true">{{ subject.name|subject_emoji }}</span>
+            <strong class="d-block">{{ subject.name }}</strong>
+            <small><span class="dot" style="background:{{ subject.color }}"></span>{{ subject.note_count }} note{{ '' if subject.note_count == 1 else 's' }}</small>
+        </a>
     </div>
-
-    <!-- Notes Card -->
-    <div class="col-md-4">
-        <div style="background:linear-gradient(135deg,#059669,#10b981);border-radius:16px;padding:24px;box-shadow:0 6px 24px rgba(5,150,105,0.35);position:relative;overflow:hidden;min-height:110px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <div style="color:rgba(255,255,255,0.75);font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;">📝 Total Notes</div>
-                    <div style="color:#ffffff;font-size:2.8rem;font-weight:900;line-height:1;">{{ total_notes }}</div>
-                </div>
-                <i class="bi bi-journal-text" style="font-size:3rem;color:rgba(255,255,255,0.15);"></i>
-            </div>
-        </div>
-    </div>
-
-    <!-- Activity Card -->
-    <div class="col-md-4">
-        <div style="background:linear-gradient(135deg,#0891b2,#06b6d4);border-radius:16px;padding:24px;box-shadow:0 6px 24px rgba(8,145,178,0.35);position:relative;overflow:hidden;min-height:110px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <div style="color:rgba(255,255,255,0.75);font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;">📅 Member Since</div>
-                    <div style="color:#ffffff;font-size:2.8rem;font-weight:900;line-height:1;">{{ current_user.created_at.strftime('%b %Y') }}</div>
-                </div>
-                <i class="bi bi-calendar-check" style="font-size:3rem;color:rgba(255,255,255,0.15);"></i>
-            </div>
-        </div>
-    </div>
-    
+    {% endfor %}
 </div>
+{% else %}
+<div class="card empty mb-4"><span class="emoji" aria-hidden="true">🌱</span><p class="mb-0">Add your first subject to start taking notes.</p></div>
+{% endif %}
 
-<!-- Main Content -->
-<div class="row">
-    <div class="col-12">
-        
-        {% if subjects %}
-            <!-- Subjects Grid -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4><i class="bi bi-folder2-open"></i> My Subjects</h4>
-                <a href="{{ url_for('main.create_subject') }}" class="btn btn-primary">
-                    <i class="bi bi-plus-circle"></i> Add Subject
-                </a>
-            </div>
-            
-            <div class="row g-4 mb-5">
-                {% for subject in subjects %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm" style="border-left: 4px solid {{ subject.color }};">
-                        <div class="card-body">
-                            <h5 class="card-title">
-                                <a href="{{ url_for('main.view_subject', subject_id=subject.id) }}" 
-                                   class="text-decoration-none text-dark">
-                                    {{ subject.name }}
-                                </a>
-                            </h5>
-                            {% if subject.description %}
-                            <p class="card-text text-muted small">{{ subject.description[:100] }}...</p>
-                            {% endif %}
-                            <div class="mt-3">
-                                <span class="badge bg-secondary">
-                                    <i class="bi bi-journal"></i> {{ subject.note_count }} notes
-                                </span>
-                            </div>
-                        </div>
-                        <div class="card-footer bg-transparent">
-                            <small class="text-muted">
-                                Created {{ subject.created_at.strftime('%b %d, %Y') }}
-                            </small>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            
-            <!-- Recent Notes -->
-            {% if recent_notes %}
-            <h4 class="mt-5 mb-4"><i class="bi bi-clock-history"></i> Recent Notes</h4>
-            <div class="list-group">
-                {% for note in recent_notes %}
-                <a href="{{ url_for('main.view_note', note_id=note.id) }}" 
-                   class="list-group-item list-group-item-action">
-                    <div class="d-flex w-100 justify-content-between">
-                        <h6 class="mb-1">{{ note.title }}</h6>
-                        <small class="text-muted">{{ note.updated_at.strftime('%b %d') }}</small>
-                    </div>
-                    <p class="mb-1 text-muted small">{{ note.preview }}</p>
-                    <small class="text-primary">
-                        <i class="bi bi-folder2"></i> {{ note.subject.name }}
-                    </small>
-                </a>
-                {% endfor %}
-            </div>
-            {% endif %}
-            
-        {% else %}
-            <!-- Empty State -->
-            <div class="card shadow-sm">
-                <div class="card-body text-center py-5">
-                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
-                    <h4 class="mt-3">Get Started with StudyHub</h4>
-                    <p class="text-muted mb-4">
-                        You haven't created any subjects yet. Start organizing your studies now!
-                    </p>
-                    <a href="{{ url_for('main.create_subject') }}" class="btn btn-primary btn-lg">
-                        <i class="bi bi-plus-circle"></i> Create Your First Subject
-                    </a>
-                </div>
-            </div>
-        {% endif %}
-        
-    </div>
+{% if recent_notes %}
+<h2 class="h4 mb-3">Pick up where you left off</h2>
+<div class="list-group mb-4">
+    {% for note in recent_notes %}
+    <a href="{{ url_for('main.view_note', note_id=note.id) }}" class="list-group-item list-group-item-action py-3">
+        <strong class="d-block">{{ note.title }}</strong>
+        <small class="text-muted">{{ note.subject.name }} · {{ note.updated_at.strftime('%b %d') }}</small>
+    </a>
+    {% endfor %}
 </div>
+{% endif %}
 
-<!-- ✨ AI Study Plan Section -->
-<div class="card shadow-sm mt-4" id="study-plan-card">
-    <div class="card-header bg-dark text-white d-flex align-items-center justify-content-between">
-        <div>
-            <span style="font-size:1.3rem;">✨</span>
-            <strong class="ms-2">AI Study Plan Generator</strong>
-            <span class="badge bg-warning text-dark ms-2">AI-generated</span>
-        </div>
-        <button class="btn btn-warning btn-sm" id="generate-plan-btn">
-            <i class="bi bi-calendar-check"></i> Generate My Study Plan
-        </button>
-    </div>
+<section class="card" id="study-plan-card">
     <div class="card-body">
-        <p class="text-muted mb-3">Let AI create a personalized weekly study plan based on your subjects.</p>
-        <div id="plan-loading" class="text-center py-3 d-none">
-            <div class="spinner-border text-primary" role="status"></div>
-            <p class="text-muted mt-2">AI is building your study plan...</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><h2 class="h5 mb-1">✨ AI study plan</h2><p class="text-muted mb-0">A weekly plan based on your subjects.</p></div>
+            <button class="btn btn-outline-primary" id="generate-plan-btn">Make my plan</button>
         </div>
-        <div id="plan-result" class="d-none"
-             style="background:#f8f9fa; border-left:4px solid #ffc107;
-                    padding:1rem; border-radius:6px;
-                    font-size:0.95rem; line-height:1.8;">
-        </div>
+        <div id="plan-loading" class="text-center py-3 d-none"><div class="spinner-border text-primary" role="status"></div></div>
+        <div id="plan-result" class="ai-result-box d-none mt-3"></div>
     </div>
-</div>
-
+</section>
 {% endblock %}
 
 {% block extra_js %}

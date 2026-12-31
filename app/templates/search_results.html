@@ -48,18 +48,18 @@
     <div class="row g-4">
         {% for subject in subjects %}
         <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm" style="border-left: 5px solid {{ subject.color }};">
+            <div class="card h-100 shadow-sm" style="border-left: 5px solid {{ subject.color }}">
                 <div class="card-body">
                     <h5 class="card-title">
                         <a href="{{ url_for('main.view_subject', subject_id=subject.id) }}" 
-                           class="text-decoration-none text-dark">
+                           class="text-decoration-none">
                             {{ subject.name }}
                         </a>
                     </h5>
                     {% if subject.description %}
                     <p class="card-text text-muted">{{ subject.description[:100] }}...</p>
                     {% endif %}
-                    <span class="badge" style="background-color: {{ subject.color }};">
+                    <span class="badge" style="background-color: {{ subject.color }}">
                         <i class="bi bi-journal"></i> {{ subject.note_count }} notes
                     </span>
                 </div>
@@ -87,7 +87,7 @@
                     <h5 class="mb-2">{{ note.title }}</h5>
                     <p class="mb-2 text-muted">{{ note.preview }}</p>
                     <div class="d-flex gap-2 align-items-center">
-                        <span class="badge" style="background-color: {{ note.subject.color }};">
+                        <span class="badge" style="background-color: {{ note.subject.color }}">
                             <i class="bi bi-folder2"></i> {{ note.subject.name }}
                         </span>
                         <small class="text-muted">
@@ -110,7 +110,7 @@
 {% if not subjects and not notes %}
 <div class="card shadow-sm">
     <div class="card-body text-center py-5">
-        <i class="bi bi-search text-muted" style="font-size: 5rem;"></i>
+        <i class="bi bi-search text-muted" style="font-size: 5rem"></i>
         <h4 class="mt-4">No Results Found</h4>
         <p class="text-muted mb-4">
             We couldn't find any subjects or notes matching "<strong>{{ query }}</strong>"

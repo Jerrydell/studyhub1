@@ -7,7 +7,7 @@
 <!-- Header -->
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h2 style="border-left: 5px solid {{ subject.color }}; padding-left: 15px;">
+        <h2 style="border-left: 5px solid {{ subject.color }}; padding-left: 15px">
             <i class="bi bi-folder2-open"></i> {{ subject.name }}
         </h2>
         {% if subject.description %}
@@ -75,7 +75,7 @@
                                 <i class="bi bi-pin-angle-fill text-warning" title="Pinned"></i>
                             {% endif %}
                             <a href="{{ url_for('main.view_note', note_id=note.id) }}" 
-                               class="text-decoration-none text-dark">
+                               class="text-decoration-none">
                                 {{ note.title }}
                             </a>
                         </h5>
@@ -136,7 +136,7 @@
     <!-- Empty State -->
     <div class="card shadow-sm">
         <div class="card-body text-center py-5">
-            <i class="bi bi-journal-x text-muted" style="font-size: 5rem;"></i>
+            <i class="bi bi-journal-x text-muted" style="font-size: 5rem"></i>
             <h4 class="mt-4">No Notes Yet</h4>
             <p class="text-muted mb-4">
                 Start adding notes to this subject

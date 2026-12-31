@@ -33,34 +33,30 @@
     <!-- Progress -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <span class="text-muted">Card <span id="current-card">1</span> of <span id="total-cards">0</span></span>
-        <div class="progress" style="width: 200px; height: 10px;">
+        <div class="progress" style="width: 200px; height: 10px">
             <div id="progress-bar" class="progress-bar bg-success" style="width: 0%"></div>
         </div>
     </div>
 
     <!-- Flashcard -->
-    <div class="text-center mb-4" style="perspective: 1000px;">
+    <div class="text-center mb-4" style="perspective: 1000px">
         <div id="flashcard" onclick="flipCard()"
-             style="width: 100%; height: 250px; cursor: pointer; position: relative; transform-style: preserve-3d; transition: transform 0.5s;">
+             style="width: 100%; height: 250px; cursor: pointer; position: relative; transform-style: preserve-3d; transition: transform 0.5s">
 
             <!-- Front -->
-            <div style="position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
-                        background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px;
-                        display: flex; align-items: center; justify-content: center; padding: 2rem;">
+            <div class="tint" style="position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 2rem">
                 <div>
-                    <p class="text-white opacity-75 mb-2">❓ Question</p>
-                    <h4 id="card-front" class="text-white fw-bold"></h4>
-                    <p class="text-white opacity-50 mt-3 small">Tap to reveal answer</p>
+                    <p class="opacity-75 mb-2">❓ Question</p>
+                    <h4 id="card-front" class="fw-bold"></h4>
+                    <p class="opacity-50 mt-3 small">Tap to reveal answer</p>
                 </div>
             </div>
 
             <!-- Back -->
-            <div style="position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
-                        transform: rotateY(180deg); background: linear-gradient(135deg, #11998e, #38ef7d);
-                        border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 2rem;">
+            <div class="tint tint-mint" style="position: absolute; width: 100%; height: 100%; backface-visibility: hidden; transform: rotateY(180deg); border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 2rem">
                 <div>
-                    <p class="text-white opacity-75 mb-2">✅ Answer</p>
-                    <h4 id="card-back" class="text-white fw-bold"></h4>
+                    <p class="opacity-75 mb-2">✅ Answer</p>
+                    <h4 id="card-back" class="fw-bold"></h4>
                 </div>
             </div>
         </div>

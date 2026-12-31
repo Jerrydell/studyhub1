@@ -21,7 +21,7 @@
 
         <!-- Share a Note -->
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-primary text-white">
+            <div class="card-header">
                 <strong><i class="bi bi-share"></i> Share a Note with the Group</strong>
             </div>
             <div class="card-body">
@@ -84,7 +84,7 @@
                     {% endfor %}
                 {% else %}
                 <div class="text-center py-4">
-                    <i class="bi bi-journal-x text-muted" style="font-size: 3rem;"></i>
+                    <i class="bi bi-journal-x text-muted" style="font-size: 3rem"></i>
                     <p class="text-muted mt-2">No notes shared yet. Be the first to share!</p>
                 </div>
                 {% endif %}
@@ -99,7 +99,7 @@
         <div class="card shadow-sm mb-4 border-warning">
             <div class="card-body text-center">
                 <h6 class="text-muted mb-2">🔑 Invite Code</h6>
-                <h2 class="fw-bold text-primary" style="letter-spacing: 0.3rem;">
+                <h2 class="fw-bold text-primary" style="letter-spacing: 0.3rem">
                     {{ group.invite_code }}
                 </h2>
                 <button class="btn btn-outline-primary btn-sm w-100"

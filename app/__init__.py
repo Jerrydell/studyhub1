@@ -76,6 +76,8 @@ def create_app(config_name='default', overrides=None):
     app.register_blueprint(auth_bp)
     
     from app.security import set_security_headers
+    from app.subject_emoji import subject_emoji
+    app.add_template_filter(subject_emoji)
     from app.ai_service import AIError
     app.after_request(set_security_headers)
 

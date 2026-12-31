@@ -14,8 +14,8 @@
 
 <!-- Generator Form -->
 <div class="card shadow-sm mb-4">
-    <div class="card-header text-white d-flex justify-content-between align-items-center"
-         style="background: linear-gradient(135deg, #1a1a2e, #0d6efd);">
+    <div class="tint card-header d-flex justify-content-between align-items-center"
+         >
         <strong>✨ Generate a Study Note with AI</strong>
         <span class="badge bg-warning text-dark">ABA-TECH AI</span>
     </div>
@@ -51,8 +51,8 @@
                     </select>
                 </div>
             </div>
-            <button type="submit" class="btn btn-lg mt-3" id="generate-btn"
-                    style="background: linear-gradient(135deg, #1a1a2e, #0d6efd); color:white;">
+            <button type="submit" class="btn-primary btn btn-lg mt-3" id="generate-btn"
+                    >
                 ✨ Generate Note
             </button>
         </form>
@@ -62,7 +62,7 @@
 {% if generated_content %}
 <!-- Generated Note -->
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-success text-white">
+    <div class="card-header">
         <strong>✅ Generated Note — Review and Save</strong>
     </div>
     <div class="card-body">
@@ -109,8 +109,8 @@
 
 <!-- ABA-TECH AI Follow-up Chat -->
 <div class="card shadow-sm" id="chat-section">
-    <div class="card-header text-white d-flex justify-content-between align-items-center"
-         style="background: linear-gradient(135deg, #1a1a2e, #6f42c1);">
+    <div class="tint card-header d-flex justify-content-between align-items-center"
+         >
         <div>
             <strong>🤖 ABA-TECH AI Assistant</strong>
             <small class="ms-2 opacity-75">Ask follow-up questions about this topic</small>
@@ -119,12 +119,12 @@
     </div>
     <div class="card-body">
         <!-- Chat Messages -->
-        <div id="chat-messages" style="height:350px; overflow-y:auto; border:1px solid #dee2e6; border-radius:8px; padding:15px; background:#f8f9fa; margin-bottom:15px;">
+        <div id="chat-messages" style="height:350px; overflow-y:auto; border-radius:8px; padding:15px; margin-bottom:15px">
             <div class="d-flex gap-2 mb-3">
-                <div style="width:35px; height:35px; border-radius:50%; background:linear-gradient(135deg,#1a1a2e,#6f42c1); display:flex; align-items:center; justify-content:center; color:white; font-size:0.8rem; flex-shrink:0;">
+                <div class="tint" style="width:35px; height:35px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.8rem; flex-shrink:0">
                     AI
                 </div>
-                <div class="p-3 rounded" style="background:white; border:1px solid #dee2e6; max-width:85%;">
+                <div class="p-3 rounded" style="max-width:85%">
                     <small class="text-muted d-block mb-1"><strong>ABA-TECH AI</strong></small>
                     Hi! I just generated a note on <strong>{{ topic }}</strong>. Ask me anything about this topic — I can explain concepts, give examples, create practice questions, or go deeper into any section! 🎓
                 </div>
@@ -136,8 +136,8 @@
             <input type="text" id="chat-input" class="form-control form-control-lg"
                    placeholder="Ask a follow-up question about {{ topic }}..."
                    onkeypress="if(event.key==='Enter') sendMessage()">
-            <button class="btn btn-lg text-white" onclick="sendMessage()" id="send-btn"
-                    style="background:linear-gradient(135deg,#1a1a2e,#6f42c1); min-width:100px;">
+            <button class="btn-primary btn btn-lg text-white" onclick="sendMessage()" id="send-btn"
+                    style="min-width:100px">
                 Send 🚀
             </button>
         </div>
@@ -153,7 +153,7 @@
             </div>
         </div>
     </div>
-    <div class="card-footer text-center" style="background:#f8f9fa;">
+    <div class="card-footer text-center" >
         <small class="text-muted">🔒 Powered by <strong>ABA-TECH AI</strong> | StudyHub</small>
     </div>
 </div>

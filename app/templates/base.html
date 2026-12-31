@@ -6,476 +6,113 @@
     <meta name="description" content="StudyHub - Student Productivity Platform by ABA-TECH">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}StudyHub{% endblock %}</title>
-
+    <script>if (localStorage.getItem('darkMode') === 'true') document.documentElement.setAttribute('data-bs-theme', 'dark');</script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" integrity="sha384-4LISF5TTJX/fLmGSxO53rV4miRxdg84mZsxmO8Rx5jGtp/LbrixFETvWa5a6sESd" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
-
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
     {% block extra_css %}{% endblock %}
-
-    <style>
-        :root {
-            --glow-blue: #0d6efd;
-            --glow-purple: #6f42c1;
-            --glow-teal: #20c997;
-            --glow-gold: #f0b429;
-            --nav-height: 64px;
-        }
-
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-            background: #f1f5f9;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* ===== GLOBAL GLOW LAYOUT ===== */
-        .page-wrapper {
-            flex: 1;
-        }
-        .page-wrapper::before {
-            content: '';
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background:
-                radial-gradient(ellipse at 0% 0%, rgba(13,110,253,0.06) 0%, transparent 50%),
-                radial-gradient(ellipse at 100% 100%, rgba(111,66,193,0.05) 0%, transparent 50%);
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        /* ===== NAVBAR ===== */
-        .navbar {
-            background: linear-gradient(135deg, #0a1628, #0d2151, #0a1628) !important;
-            border-bottom: 1px solid rgba(13,110,253,0.25) !important;
-            box-shadow: 0 2px 30px rgba(13,110,253,0.25), 0 0 60px rgba(13,110,253,0.08) !important;
-            min-height: var(--nav-height);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-        }
-        .navbar::after {
-            content: '';
-            position: absolute;
-            bottom: 0; left: 0; right: 0; height: 1px;
-            background: linear-gradient(90deg, transparent, #0d6efd, #6f42c1, #20c997, #0d6efd, transparent);
-            background-size: 200% 100%;
-            animation: glowLine 4s linear infinite;
-        }
-        .navbar-brand {
-            font-weight: 800 !important;
-            font-size: 1.15rem !important;
-            letter-spacing: 0.5px;
-        }
-        .nav-link {
-            font-size: 0.82rem !important;
-            font-weight: 500 !important;
-            padding: 6px 10px !important;
-            border-radius: 8px;
-            transition: all 0.2s ease !important;
-        }
-        .nav-link:hover {
-            background: rgba(255,255,255,0.08) !important;
-            color: white !important;
-        }
-
-        /* ===== CARDS ===== */
-        .card {
-            border: 1px solid rgba(13,110,253,0.18) !important;
-            border-radius: 14px !important;
-            box-shadow: 0 2px 20px rgba(13,110,253,0.07), 0 1px 4px rgba(0,0,0,0.06) !important;
-            transition: all 0.25s ease !important;
-            background: #ffffff !important;
-        }
-        .card:hover {
-            border-color: rgba(13,110,253,0.4) !important;
-            box-shadow: 0 8px 30px rgba(13,110,253,0.15), 0 0 0 1px rgba(13,110,253,0.1) !important;
-            transform: translateY(-2px) !important;
-        }
-        .card-header {
-            border-radius: 13px 13px 0 0 !important;
-            border-bottom: 1px solid rgba(13,110,253,0.1) !important;
-        }
-
-        /* ===== BUTTONS ===== */
-        .btn {
-            border-radius: 10px !important;
-            font-weight: 600 !important;
-            font-size: 0.875rem !important;
-            transition: all 0.2s ease !important;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #0d6efd, #0b5ed7) !important;
-            border: none !important;
-            box-shadow: 0 0 12px rgba(13,110,253,0.35) !important;
-        }
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #0b5ed7, #0a4fc4) !important;
-            box-shadow: 0 0 22px rgba(13,110,253,0.55), 0 4px 15px rgba(13,110,253,0.3) !important;
-            transform: translateY(-1px) !important;
-        }
-        .btn-success {
-            background: linear-gradient(135deg, #20c997, #198754) !important;
-            border: none !important;
-            box-shadow: 0 0 12px rgba(32,201,151,0.3) !important;
-        }
-        .btn-success:hover {
-            box-shadow: 0 0 22px rgba(32,201,151,0.5) !important;
-            transform: translateY(-1px) !important;
-        }
-        .btn-outline-primary { border-color: rgba(13,110,253,0.5) !important; }
-        .btn-outline-primary:hover {
-            box-shadow: 0 0 15px rgba(13,110,253,0.3) !important;
-        }
-
-        /* ===== INPUTS ===== */
-        .form-control, .form-select {
-            border-radius: 10px !important;
-            border: 1px solid rgba(13,110,253,0.2) !important;
-            font-size: 0.9rem !important;
-            transition: all 0.2s ease !important;
-        }
-        .form-control:focus, .form-select:focus {
-            border-color: var(--glow-blue) !important;
-            box-shadow: 0 0 0 3px rgba(13,110,253,0.12), 0 0 15px rgba(13,110,253,0.15) !important;
-        }
-
-        /* ===== MAIN CONTENT ===== */
-        main.container {
-            position: relative;
-            z-index: 1;
-        }
-
-        /* ===== ALERTS ===== */
-        .alert {
-            border-radius: 12px !important;
-            border: 1px solid transparent !important;
-            font-size: 0.875rem !important;
-        }
-        .alert-success { border-color: rgba(32,201,151,0.3) !important; box-shadow: 0 0 12px rgba(32,201,151,0.1) !important; }
-        .alert-danger { border-color: rgba(220,53,69,0.3) !important; box-shadow: 0 0 12px rgba(220,53,69,0.1) !important; }
-        .alert-info { border-color: rgba(13,110,253,0.3) !important; box-shadow: 0 0 12px rgba(13,110,253,0.1) !important; }
-        .alert-warning { border-color: rgba(255,193,7,0.3) !important; }
-
-        /* ===== BADGES ===== */
-        .badge { border-radius: 8px !important; font-weight: 600 !important; }
-
-        /* ===== DARK MODE ===== */
-        body.dark-mode {
-            background: #0d0d1a !important;
-            color: #e0e0e0 !important;
-        }
-        body.dark-mode .page-wrapper::before {
-            background:
-                radial-gradient(ellipse at 0% 0%, rgba(13,110,253,0.1) 0%, transparent 50%),
-                radial-gradient(ellipse at 100% 100%, rgba(111,66,193,0.08) 0%, transparent 50%);
-        }
-        body.dark-mode .card {
-            background: #111827 !important;
-            border-color: rgba(13,110,253,0.2) !important;
-            color: #e0e0e0 !important;
-        }
-        body.dark-mode .card-header { background: #0f1f3d !important; }
-        body.dark-mode .text-muted { color: #9ca3af !important; }
-        body.dark-mode .form-control, body.dark-mode .form-select {
-            background: #1e293b !important;
-            color: #e0e0e0 !important;
-            border-color: rgba(13,110,253,0.25) !important;
-        }
-        body.dark-mode .modal-content { background: #111827 !important; color: #e0e0e0 !important; }
-        body.dark-mode .table { color: #e0e0e0 !important; }
-        body.dark-mode .list-group-item {
-            background: #111827 !important;
-            border-color: rgba(13,110,253,0.15) !important;
-            color: #e0e0e0 !important;
-        }
-        body.dark-mode footer { background: #060610 !important; }
-        body.dark-mode .alert-info { background: #0f1f3d !important; color: #e0e0e0 !important; }
-        body.dark-mode .dropdown-menu {
-            background: #111827 !important;
-            border-color: rgba(13,110,253,0.2) !important;
-        }
-        body.dark-mode .dropdown-item { color: #e0e0e0 !important; }
-        body.dark-mode .dropdown-item:hover { background: rgba(13,110,253,0.15) !important; }
-        body.dark-mode .btn-outline-secondary { color: #adb5bd !important; border-color: rgba(255,255,255,0.2) !important; }
-
-        /* ===== ANIMATIONS ===== */
-        @keyframes glowLine {
-            0% { background-position: 0% 0%; }
-            100% { background-position: 200% 0%; }
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.25); }
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        main { animation: fadeIn 0.3s ease; }
-
-        /* ===== FOOTER ===== */
-        footer {
-            background: linear-gradient(135deg, #060610, #0a0a1a, #060610) !important;
-        }
-        footer .footer-glow-line {
-            height: 2px;
-            background: linear-gradient(90deg, transparent, #0d6efd, #6f42c1, #20c997, #f0b429, #0d6efd, transparent);
-            background-size: 200% 100%;
-            animation: glowLine 4s linear infinite;
-            margin-bottom: 0;
-        }
-    </style>
 </head>
+<body class="{{ 'signed-in' if current_user.is_authenticated else 'signed-out' }}">
+<script>if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');</script>
 
-<body id="main-body">
-<div class="page-wrapper">
+{% macro item(endpoint, icon, label) -%}
+<a class="side-link{{ ' active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}><i class="bi bi-{{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a>
+{%- endmacro %}
 
-    <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-xl navbar-dark">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
-                📚 StudyHub <span style="font-size:0.6rem; opacity:0.7; font-weight:400; letter-spacing:2px;">ABA-TECH</span>
-            </a>
+{% macro theme_button() -%}
+<button type="button" class="icon-btn" onclick="toggleDarkMode()" data-theme-btn aria-label="Toggle dark mode">🌙</button>
+{%- endmacro %}
 
-            {% if current_user.is_authenticated %}
-            <ul class="nav-tools">
-                        <!-- Notifications -->
-                        <li class="nav-item">
-                            <a class="nav-link position-relative px-2" href="{{ url_for('main.notifications') }}" aria-label="Notifications">
-                                🔔
-                                {% if current_user.unread_notifications_count > 0 %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.55rem;">
-                                    {{ current_user.unread_notifications_count }}
-                                </span>
-                                {% endif %}
-                            </a>
-                        </li>
+{% macro avatar() -%}
+{% if current_user.profile_photo %}<img class="avatar" src="{{ current_user.profile_photo }}" alt="">
+{% else %}<span class="avatar" style="background:{{ current_user.avatar_color }}">{{ current_user.initials }}</span>{% endif %}
+{%- endmacro %}
 
-                        <!-- User Dropdown -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
-                               id="userDropdown" role="button" data-bs-toggle="dropdown">
-                                {% if current_user.profile_photo %}
-                                <img src="{{ current_user.profile_photo }}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:2px solid rgba(13,110,253,0.5);">
-                                {% else %}
-                                <div style="width:28px; height:28px; border-radius:50%; background:{{ current_user.avatar_color }}; display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; color:white; border:2px solid rgba(255,255,255,0.3);">
-                                    {{ current_user.initials }}
-                                </div>
-                                {% endif %}
-                                <span class="nav-username">{{ current_user.username }}</span>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="border-radius:12px; min-width:180px;">
-                                <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('main.profile') }}">
-                                    <i class="bi bi-person-circle me-2"></i>My Profile
-                                </a></li>
-                                <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('main.settings') }}">
-                                    <i class="bi bi-gear me-2"></i>Settings
-                                </a></li>
-                                <li><a class="dropdown-item rounded-2 py-2" href="{{ url_for('main.guidelines') }}">
-                                    <i class="bi bi-book me-2"></i>User Guide
-                                </a></li>
-                                <li><hr class="dropdown-divider my-1"></li>
-                                <li>
-                                    <form method="POST" action="{{ url_for('auth.logout') }}">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="dropdown-item rounded-2 py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </li>
+{% macro menu() %}
+<form action="{{ url_for('main.search') }}" method="GET" class="side-search" role="search">
+    <input class="form-control" type="search" name="q" placeholder="Search notes" aria-label="Search notes">
+</form>
+{{ item('main.dashboard', 'house', 'Home') }}
+{{ item('main.subjects', 'folder2', 'Subjects') }}
+{{ item('main.ai_generate_note', 'stars', 'AI notes') }}
+{{ item('main.groups', 'people', 'Groups') }}
+{{ item('main.exams', 'calendar-check', 'Exams') }}
+{{ item('main.pomodoro', 'stopwatch', 'Timer') }}
+{{ item('main.statistics', 'bar-chart', 'Stats') }}
+{{ item('main.leaderboard', 'trophy', 'Leaderboard') }}
+{{ item('main.guidelines', 'book', 'Guide') }}
+<hr>
+{{ item('main.profile', 'person', 'My profile') }}
+{{ item('main.settings', 'gear', 'Settings') }}
+<form method="POST" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="side-link"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></button>
+</form>
+{% endmacro %}
 
-                        <!-- Dark Mode -->
-                        <li class="nav-item">
-                            <button class="btn btn-outline-light btn-sm px-2" onclick="toggleDarkMode()" aria-label="Toggle dark mode" id="dark-btn" style="border-radius:8px !important;">
-                                🌙
-                            </button>
-                        </li>
-            </ul>
-            {% endif %}
+<header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">📚 StudyHub</a>
+    <div class="topbar-tools">
+        {% if current_user.is_authenticated %}
+        <a class="icon-btn" href="{{ url_for('main.notifications') }}" aria-label="Notifications">🔔{% if current_user.unread_notifications_count > 0 %}<span class="count">{{ current_user.unread_notifications_count }}</span>{% endif %}</a>
+        {{ theme_button() }}
+        <a href="{{ url_for('main.profile') }}" aria-label="Your profile">{{ avatar() }}</a>
+        {% else %}
+        <a class="btn btn-link" href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up</a>
+        {{ theme_button() }}
+        {% endif %}
+    </div>
+</header>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Menu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+{% if current_user.is_authenticated %}
+<nav class="sidebar" aria-label="Main">{{ menu() }}</nav>
 
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav align-items-xl-center gap-1">
-                    {% if current_user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.dashboard') }}">
-                                <i class="bi bi-speedometer2"></i> Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.subjects') }}">
-                                <i class="bi bi-folder2-open"></i> Subjects
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.statistics') }}">
-                                <i class="bi bi-graph-up"></i> Stats
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.pomodoro') }}">
-                                <i class="bi bi-stopwatch"></i> Timer
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.exams') }}">
-                                <i class="bi bi-calendar-check"></i> Exams
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.ai_generate_note') }}">
-                                ✨ AI Notes
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.groups') }}">
-                                <i class="bi bi-people"></i> Groups
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.leaderboard') }}">
-                                <i class="bi bi-trophy"></i> Leaderboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.guidelines') }}" style="color:#f0b429 !important;">
-                                📖 Guide
-                            </a>
-                        </li>
+<nav class="tabbar" aria-label="Main">
+    {{ item('main.dashboard', 'house', 'Home') }}
+    {{ item('main.subjects', 'folder2', 'Subjects') }}
+    {{ item('main.ai_generate_note', 'stars', 'AI notes') }}
+    {{ item('main.groups', 'people', 'Groups') }}
+    <button type="button" class="side-link" data-bs-toggle="offcanvas" data-bs-target="#more"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></button>
+</nav>
 
-                        <!-- Search -->
-                        <li class="nav-item nav-search">
-                            <form action="{{ url_for('main.search') }}" method="GET" class="d-flex ms-1">
-                                <input class="form-control form-control-sm me-1" type="search"
-                                       name="q" placeholder="Search..." style="width:130px; background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2); color:white;">
-                                <button class="btn btn-sm btn-outline-light" type="submit">
-                                    <i class="bi bi-search"></i>
-                                </button>
-                            </form>
-                        </li>
+<div class="offcanvas offcanvas-bottom more-sheet" tabindex="-1" id="more" aria-label="More">
+    <div class="offcanvas-header"><h2 class="h5 m-0">More</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+    <div class="offcanvas-body">{{ menu() }}</div>
+</div>
+{% endif %}
 
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('main.guidelines') }}" style="color:#f0b429 !important;">
-                                📖 Guide
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('auth.login') }}">
-                                <i class="bi bi-box-arrow-in-right"></i> Login
-                            </a>
-                        </li>
-                        <li class="nav-item ms-1">
-                            <a class="btn btn-primary btn-sm px-3" href="{{ url_for('auth.register') }}">
-                                <i class="bi bi-person-plus"></i> Sign Up
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Flash Messages -->
+<div class="shell">
     <div class="container mt-3">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                        {% if category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>
-                        {% elif category == 'danger' %}<i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        {% elif category == 'warning' %}<i class="bi bi-exclamation-circle-fill me-2"></i>
-                        {% else %}<i class="bi bi-info-circle-fill me-2"></i>{% endif %}
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
     </div>
 
-    <!-- Main Content -->
     <main class="container my-4">
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Footer -->
-    <footer class="mt-auto">
-        <div class="footer-glow-line"></div>
-        <div class="container py-4">
-            <div class="row align-items-center justify-content-center text-center g-3">
-
-                <div class="col-12">
-                    <div style="font-size:1.8rem; margin-bottom:6px;">📚</div>
-                    <div style="font-size:1rem; font-weight:800; letter-spacing:3px; text-transform:uppercase;
-                        background:linear-gradient(90deg,#0d6efd,#6f42c1,#20c997);
-                        -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
-                        StudyHub
-                    </div>
-                    <div style="color:#4b5563; font-size:0.7rem; letter-spacing:4px; text-transform:uppercase; margin-top:3px;">
-                        by ABA-TECH
-                    </div>
-                </div>
-
-                <div class="col-12">
-                    <div style="height:1px; background:linear-gradient(90deg,transparent,rgba(13,110,253,0.3),rgba(111,66,193,0.3),transparent);"></div>
-                </div>
-
-                <div class="col-12">
-                    <div style="color:#4b5563; font-size:0.82rem; line-height:2.2;">
-                        <span style="color:#6b7280;">🛠️ Built using</span>
-                        <span style="background:rgba(13,110,253,0.1); border:1px solid rgba(13,110,253,0.3); color:#6ea8fe; padding:2px 12px; border-radius:20px; font-size:0.75rem; margin:0 6px;">⚗️ Flask</span>
-                        <span style="color:#6b7280;">with</span>
-                        <i class="bi bi-heart-fill" style="color:#ef4444; margin:0 5px; animation:pulse 1.5s ease-in-out infinite;"></i>
-                        <span style="color:#6b7280;">by</span>
-                    </div>
-                    <div style="font-size:1.05rem; font-weight:700; color:#e2e8f0; letter-spacing:1px; margin:4px 0;">
-                        ✨ Abaye Jeremiah
-                    </div>
-                    <div style="display:inline-block; background:linear-gradient(135deg,rgba(13,110,253,0.1),rgba(111,66,193,0.1));
-                        border:1px solid rgba(13,110,253,0.3); border-radius:20px; padding:4px 20px;
-                        font-size:0.72rem; font-weight:700; letter-spacing:3px; color:#6ea8fe; text-transform:uppercase;
-                        box-shadow:0 0 15px rgba(13,110,253,0.15);">
-                        🏢 ABA-TECH
-                    </div>
-                </div>
-
-                <div class="col-12" style="padding-top:8px; border-top:1px solid rgba(255,255,255,0.05);">
-                    <div style="color:#374151; font-size:0.72rem; letter-spacing:1px;">
-                        © 2026 <span style="color:#6ea8fe;">StudyHub</span> · All Rights Reserved ·
-                        <span style="color:#75b798;">ABA-TECH</span> 🌍 ·
-                        <a href="{{ url_for('main.guidelines') }}" style="color:#f0b429; text-decoration:none;">📖 User Guide</a>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </footer>
-
-</div><!-- end page-wrapper -->
+    <footer>StudyHub by ABA-TECH · Built by Abaye Jeremiah · <a href="{{ url_for('main.guidelines') }}">User guide</a></footer>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
 <script>
-    function toggleDarkMode() {
-        document.body.classList.toggle('dark-mode');
-        const isDark = document.body.classList.contains('dark-mode');
-        localStorage.setItem('darkMode', isDark);
-        document.getElementById('dark-btn').textContent = isDark ? '☀️' : '🌙';
-    }
-    if (localStorage.getItem('darkMode') === 'true') {
-        document.body.classList.add('dark-mode');
-        document.addEventListener('DOMContentLoaded', function() {
-            const btn = document.getElementById('dark-btn');
-            if (btn) btn.textContent = '☀️';
-        });
-    }
+function paintThemeButtons() {
+    const dark = document.body.classList.contains('dark-mode');
+    document.querySelectorAll('[data-theme-btn]').forEach(b => b.textContent = dark ? '☀️' : '🌙');
+}
+function toggleDarkMode() {
+    const dark = document.body.classList.toggle('dark-mode');
+    document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('darkMode', dark);
+    paintThemeButtons();
+}
+paintThemeButtons();
 </script>
 {% block extra_js %}{% endblock %}
 </body>

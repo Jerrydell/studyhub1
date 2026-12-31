@@ -20,12 +20,12 @@
     <div class="row g-4">
         {% for subject in subjects %}
         <div class="col-md-6 col-lg-4">
-            <div class="card h-100 shadow-sm hover-shadow" style="border-left: 5px solid {{ subject.color }};">
+            <div class="card h-100 shadow-sm hover-shadow" style="border-left: 5px solid {{ subject.color }}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <h5 class="card-title mb-0">
                             <a href="{{ url_for('main.view_subject', subject_id=subject.id) }}" 
-                               class="text-decoration-none text-dark">
+                               class="text-decoration-none">
                                 {{ subject.name }}
                             </a>
                         </h5>
@@ -69,7 +69,7 @@
                     {% endif %}
                     
                     <div class="mt-3">
-                        <span class="badge" style="background-color: {{ subject.color }};">
+                        <span class="badge" style="background-color: {{ subject.color }}">
                             <i class="bi bi-journal"></i> {{ subject.note_count }} 
                             {{ 'note' if subject.note_count == 1 else 'notes' }}
                         </span>
@@ -96,7 +96,7 @@
     <!-- Empty State -->
     <div class="card shadow-sm">
         <div class="card-body text-center py-5">
-            <i class="bi bi-folder-x text-muted" style="font-size: 5rem;"></i>
+            <i class="bi bi-folder-x text-muted" style="font-size: 5rem"></i>
             <h4 class="mt-4">No Subjects Yet</h4>
             <p class="text-muted mb-4">
                 Create your first subject to start organizing your study materials
