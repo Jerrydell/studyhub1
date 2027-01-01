@@ -1,6 +1,7 @@
 """Main routes."""
-from flask import render_template, redirect, url_for, flash, request
+from flask import render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
+from app import learning
 from app.extensions import db
 from app.models import ExamDate, Quiz, Resource, Note, Subject, utcnow
 from app.routes import main_bp
@@ -18,6 +19,13 @@ def index():
 @main_bp.route('/guidelines')
 def guidelines():
     return render_template('guidelines.html', title='How to Use StudyHub')
+
+
+@main_bp.route('/sw.js')
+def service_worker():
+    response = current_app.send_static_file('sw.js')
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 
 @main_bp.route('/privacy')
@@ -52,6 +60,7 @@ def dashboard():
 
     return render_template(
         'dashboard.html',
+        plan=learning.plan(current_user), streak=learning.streak(current_user.id),
         new_quiz=Quiz.query.filter(Quiz.is_published.is_(True)).order_by(Quiz.updated_at.desc()).first(),
         new_source=Resource.query.filter(Resource.is_published.is_(True))
         .order_by(Resource.updated_at.desc()).first(),

@@ -90,16 +90,18 @@ def admin_user_delete(user_id):
 def admin_ai():
     if request.method == 'POST':
         limit = request.form.get('ai_daily_limit', type=int)
+        total = request.form.get('ai_global_limit', get_setting('ai_global_limit'), type=str)
         level, length = request.form.get('ai_level'), request.form.get('ai_length')
         style = request.form.get('ai_style', '').strip()
         models = ','.join(m.strip() for m in request.form.get('ai_models', '').split(',') if m.strip())
         enabled = request.form.getlist('feature')
         if (limit is None or not 1 <= limit <= 500 or level not in LEVELS or length not in LENGTHS
-                or len(style) > 1000 or len(models) > 500):
+                or len(style) > 1000 or len(models) > 500
+                or not total.isdigit() or not 1 <= int(total) <= 5000):
             flash('Check the values: the daily limit is 1 to 500.', 'danger')
         else:
             disabled = ','.join(f for f in AI_FEATURES if f not in enabled)
-            for key, value in (('ai_daily_limit', str(limit)), ('ai_level', level),
+            for key, value in (('ai_daily_limit', str(limit)), ('ai_level', level), ('ai_global_limit', total),
                                ('ai_length', length), ('ai_style', style),
                                ('ai_models', models), ('ai_disabled', disabled)):
                 set_setting(key, value)
@@ -112,7 +114,7 @@ def admin_ai():
         AIRequest.feature, func.count(), func.sum(db.case((AIRequest.ok.is_(False), 1), else_=0))
     ).group_by(AIRequest.feature).order_by(func.count().desc()).all()
     errors = AIRequest.query.filter(AIRequest.ok.is_(False)).order_by(AIRequest.id.desc()).limit(10).all()
-    keys = ('ai_daily_limit', 'ai_level', 'ai_length', 'ai_style', 'ai_models', 'ai_disabled')
+    keys = ('ai_daily_limit', 'ai_global_limit', 'ai_level', 'ai_length', 'ai_style', 'ai_models', 'ai_disabled')
     return render_template(
         'admin/ai.html', values={k: get_setting(k) for k in keys}, features=AI_FEATURES,
         levels=LEVELS, lengths=LENGTHS, default_models=', '.join(DEFAULT_MODELS),

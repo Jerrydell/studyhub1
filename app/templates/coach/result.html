@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Result - StudyHub{% endblock %}
+{% block content %}
+<section class="hero mb-3 text-center">
+    <div class="display-4">{{ '🎉' if score == questions|length else '👍' if score * 2 >= questions|length else '💪' }}</div>
+    <h2>{{ score }} out of {{ questions|length }}</h2>
+    <p class="mb-3">{{ title }} · 🔥 {{ streak }} day streak</p>
+    <a class="btn btn-warning" href="{{ url_for('main.coach') }}">See my plan</a>
+</section>
+{% for q in questions %}
+{% set answer = answers[loop.index0] %}
+<div class="card card-body mb-3">
+    <strong data-math>{{ loop.index }}. {{ q.prompt }}</strong>
+    {% if answer != q.correct and answer in (0, 1, 2, 3) %}<div class="tint tint-coral p-2 mt-2" data-math>❌ {{ q.options[answer] }}</div>{% endif %}
+    <div class="tint tint-mint p-2 mt-2" data-math>✅ {{ q.options[q.correct] }}</div>
+    {% if q.explanation %}<p class="small text-muted mt-2 mb-0" data-math>{{ q.explanation }}</p>{% endif %}
+    {% if answer != q.correct %}<a class="btn btn-sm btn-outline-primary mt-2 align-self-start" href="{{ url_for('main.coach', topic=q.topic, subject=q.subject) }}#learn">📖 Teach me this</a>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

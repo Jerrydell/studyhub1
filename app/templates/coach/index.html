@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My coach - StudyHub{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="m-0">🧑‍🏫 My coach</h1><span class="streak">🔥 {{ streak }} day{{ '' if streak == 1 else 's' }}</span></div>
+<section class="card card-body mb-3">
+    <h2 class="h5">Today’s plan</h2>
+    {% for emoji, text, endpoint, args in plan %}
+    <a class="plan-step" href="{{ url_for(endpoint, **args) }}{{ '#learn' if endpoint == 'main.coach' }}"><span aria-hidden="true">{{ emoji }}</span><span class="flex-grow-1">{{ text }}</span><span aria-hidden="true">›</span></a>
+    {% else %}<p class="mb-0">✅ All done for today. Great work!</p>{% endfor %}
+</section>
+<form id="learn" method="POST" action="{{ url_for('main.make_lesson') }}" class="card card-body mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h5">📖 Teach me something</h2>
+    <div class="row g-2">
+        <div class="col-12 col-md"><input class="form-control" name="topic" maxlength="200" required placeholder="Topic, e.g. Osmosis" value="{{ topic }}" aria-label="Topic"></div>
+        <div class="col-12 col-md-4"><input class="form-control" name="subject" maxlength="100" placeholder="Subject" value="{{ subject }}" aria-label="Subject"></div>
+        <div class="col-12 col-md-auto"><button class="btn btn-primary w-100">Start lesson</button></div>
+    </div>
+    {% if lessons %}<div class="d-flex flex-wrap gap-2 mt-3">{% for l in lessons %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.lesson', lesson_id=l.id) }}">{{ l.topic }}</a>{% endfor %}</div>{% endif %}
+</form>
+<section class="card card-body mb-3">
+    <h2 class="h5">📈 Last 14 days</h2>
+    <div class="bars">
+        {% for label, percent, count in progress %}
+        <div class="bar" title="{{ label }}: {{ percent ~ '% of ' ~ count if count else 'no practice' }}"><span>{{ percent if count else '' }}</span><i style="height:{{ percent or 0 }}%"></i><span class="visually-hidden">{{ label }}</span></div>
+        {% endfor %}
+    </div>
+    <div class="d-flex justify-content-between small text-muted"><span>{{ progress[0][0] }}</span><span>% correct</span><span>{{ progress[-1][0] }}</span></div>
+</section>
+<section class="card card-body mb-3">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h2 class="h5 m-0">Strengths and weaknesses</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.review') }}">🔁 Mistake bank ({{ mistakes }})</a></div>
+    {% for t in topics %}
+    <div class="mb-3">
+        <div class="d-flex justify-content-between gap-2"><span class="text-break">{{ t.topic }} <small class="text-muted">{{ t.subject }}</small></span>
+            <span class="text-nowrap">{{ {'weak': '🔴 Weak', 'improving': '🟡 Improving', 'strong': '🟢 Strong'}[t.level] }}</span></div>
+        <div class="progress" style="height:8px"><div class="progress-bar {{ {'weak': 'bg-danger', 'improving': 'bg-warning', 'strong': 'bg-success'}[t.level] }}" style="width:{{ t.percent }}%"></div></div>
+        <small class="text-muted">{{ t.percent }}% of your last {{ t.answered }}</small>
+    </div>
+    {% else %}<p class="text-muted mb-0">Take a test or quiz and your strengths will show here.</p>{% endfor %}
+</section>
+{% endblock %}

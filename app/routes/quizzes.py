@@ -3,6 +3,7 @@
 from flask import abort, render_template, request
 from flask_login import current_user, login_required
 
+from app import learning
 from app.extensions import db
 from app.models import Quiz, QuizAttempt
 from app.routes import main_bp
@@ -31,6 +32,10 @@ def take_quiz(quiz_id):
         return render_template('quizzes/take.html', quiz=quiz)
     answers = [request.form.get(f'q{q.id}', type=int) for q in quiz.questions]
     score = sum(answer == q.correct for q, answer in zip(quiz.questions, answers))
+    learning.record(current_user.id, 'quiz', [
+        ({'prompt': q.prompt, 'options': q.options, 'correct': q.correct,
+          'explanation': q.explanation, 'subject': quiz.subject, 'topic': quiz.title}, answer)
+        for q, answer in zip(quiz.questions, answers)])
     db.session.add(QuizAttempt(quiz_id=quiz.id, user_id=current_user.id,
                                score=score, total=len(quiz.questions)))
     db.session.commit()

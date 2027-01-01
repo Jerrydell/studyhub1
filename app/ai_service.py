@@ -22,6 +22,8 @@ DEFAULT_MODELS = [
 ]
 REQUEST_TIMEOUT = 20
 TOTAL_TIMEOUT = 45
+# Free models that can read pictures; override with OPENROUTER_VISION_MODELS
+VISION_MODELS = ['openrouter/free', 'google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free']
 STYLE = (
     "Write clear, well-structured Markdown that is easy to read on a phone: short headings, "
     "short paragraphs and bullet or numbered lists. Use a table only when it helps, with at most "
@@ -86,7 +88,21 @@ def get_models(configured=''):
     return [m.strip() for m in configured.split(',') if m.strip()] or DEFAULT_MODELS
 
 
-def call_ai(prompt: str, max_tokens: int = 1024) -> str:
+def _check_budget():
+    """Stop before the free quota runs out: a limit per student and one for the whole site."""
+    from app.models import AIRequest, utcnow
+    from app.settings_store import get_setting
+    today = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    calls = AIRequest.query.filter(AIRequest.created_at >= today)
+    if calls.count() >= int(get_setting('ai_global_limit')):
+        raise AIError("StudyHub has used today's free AI allowance. It resets at midnight GMT.")
+    if current_user.is_authenticated and not current_user.is_admin:
+        mine = calls.filter(AIRequest.user_id == current_user.id, AIRequest.ok.is_(True))
+        if mine.count() >= int(get_setting('ai_daily_limit')):
+            raise AIError("You have used today's AI requests. Try again tomorrow.")
+
+
+def call_ai(prompt: str, max_tokens: int = 1024, image_url: str = '') -> str:
     """Call OpenRouter, trying each model until one answers or time runs out."""
     api_key = os.environ.get('OPENROUTER_API_KEY', '')
     if not api_key or api_key == 'your_openrouter_api_key_here':
@@ -100,6 +116,12 @@ def call_ai(prompt: str, max_tokens: int = 1024) -> str:
             raise AIError("An administrator has turned this AI feature off for now.")
         level, length = get_setting('ai_level'), get_setting('ai_length')
         extra, models = get_setting('ai_style'), get_setting('ai_models')
+        _check_budget()
+    content_in = prompt
+    if image_url:
+        content_in = [{"type": "text", "text": prompt},
+                      {"type": "image_url", "image_url": {"url": image_url}}]
+        models = os.environ.get('OPENROUTER_VISION_MODELS', '') or ','.join(VISION_MODELS)
     system = teaching_instructions(level, length, extra)
     if length == 'detailed':
         max_tokens = int(max_tokens * 1.5)
@@ -112,7 +134,7 @@ def call_ai(prompt: str, max_tokens: int = 1024) -> str:
         payload = json.dumps({
             "model": model,
             "messages": [{"role": "system", "content": system},
-                         {"role": "user", "content": prompt}],
+                         {"role": "user", "content": content_in}],
             "max_tokens": max_tokens,
         }).encode("utf-8")
         req = urllib.request.Request(
@@ -145,8 +167,12 @@ def parse_json(text, opening, closing):
     match = re.search(re.escape(opening) + r'.*' + re.escape(closing), text, re.DOTALL)
     if not match:
         return None
+    raw = match.group()
+    # Models write LaTeX such as \frac inside JSON without doubling the backslash. Left alone
+    # that is either invalid or silently becomes a control character, so double it first.
+    repaired = re.sub(r'(?<!\\)\\(?!["\\/]|n(?![a-z])|u[0-9a-fA-F]{4})', r'\\\\', raw)
     try:
-        return json.loads(match.group())
+        return json.loads(repaired)
     except ValueError:
         return None
 

@@ -44,6 +44,12 @@ Set `MAIL_SERVER`, `MAIL_USERNAME`, `MAIL_PASSWORD` (and optionally `MAIL_PORT`,
 `APP_URL`). The "Forgot password?" link appears only when these are set. For Gmail use
 `smtp.gmail.com`, port 587 and an app password.
 
+## Coach, tutor and AI limits
+
+Answers from quizzes, daily tests and lessons build each student's strengths, weaknesses and mistake
+bank without AI calls. Tests, lessons and page explanations are saved so they are generated once.
+Daily limits per student and for the whole site are set at `/admin/ai`.
+
 ## Run locally
 
 Python 3.12.

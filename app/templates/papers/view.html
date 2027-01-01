@@ -14,6 +14,11 @@
              sizes="(max-width: 768px) 100vw, 800px" {% if page.width %}width="{{ page.width }}" height="{{ page.height }}"{% endif %}>
     </a>
     <figcaption class="small text-muted">Page {{ loop.index }} · tap to enlarge</figcaption>
+    <form class="d-flex gap-2 justify-content-center mt-2" data-explain="{{ url_for('main.explain_page', image_id=page.id) }}">
+        <input class="form-control explain-number" maxlength="20" placeholder="Question no." aria-label="Question number">
+        <button class="btn btn-outline-primary">🤖 Explain</button>
+    </form>
+    <div class="ai-result-box text-start mt-2 d-none"></div>
 </figure>
 {% else %}<div class="card empty">No pages yet.</div>{% endfor %}
 <a href="{{ url_for('main.report', page=request.path) }}">🚩 Report a problem with this paper</a>

@@ -9,12 +9,14 @@ AI_FEATURES = {
     'generate_flashcards': 'Flashcards', 'generate_mindmap': 'Mind maps',
     'ai_suggest_exams': 'Exam suggestions', 'ai_generate_note': 'AI note generator',
     'ai_chat_followup': 'Follow-up chat', 'competition_draft': 'Competition drafts',
+    'tutor_ask': 'Tutor chat', 'daily_test': 'Daily test questions', 'make_lesson': 'Lessons',
+    'explain_page': 'Explain a past question',
 }
 LEVELS = {'jhs': 'Junior High', 'shs': 'SHS / WASSCE', 'tertiary': 'Tertiary'}
 LENGTHS = {'short': 'Short', 'medium': 'Medium', 'detailed': 'Detailed'}
 
 DEFAULTS = {
-    'ai_daily_limit': '50', 'ai_level': 'shs', 'ai_length': 'short', 'ai_style': '',
+    'ai_daily_limit': '15', 'ai_global_limit': '45', 'ai_level': 'shs', 'ai_length': 'short', 'ai_style': '',
     'ai_models': '', 'ai_disabled': '',
     'registrations_open': '1', 'leaderboard_enabled': '1', 'site_notice': '',
 }

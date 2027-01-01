@@ -189,3 +189,15 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
 .quiz-progress .progress { height:8px; margin-top:.25rem; }
 @media (min-width:768px) { .shortcuts { max-width:36rem; } .admin-tabs.collapse { display:flex !important; } }
 @media (max-width:767.98px) { .admin-tabs.collapse:not(.show) { display:none; } .admin-tabs.collapsing, .admin-tabs.collapse.show { display:grid; } }
+
+/* Coach and tutor */
+.streak { background:var(--tint-sun); color:var(--ink); border-radius:999px; padding:.35rem .8rem; font-weight:600; text-decoration:none; white-space:nowrap; }
+.plan-step { display:flex; align-items:center; gap:.75rem; padding:.75rem; margin-bottom:.4rem; border-radius:14px; background:var(--tint-violet); color:var(--ink); text-decoration:none; font-weight:500; }
+.plan-step:hover { color:var(--ink); outline:2px solid var(--violet); }
+.tutor-button { position:fixed; right:1rem; bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:1020; width:56px; height:56px; border:0; border-radius:50%; background:var(--violet); font-size:1.6rem; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+.tutor-panel { --bs-offcanvas-width:420px; --bs-offcanvas-bg:var(--paper); }
+.bubble { width:fit-content; max-width:90%; padding:.6rem .85rem; border-radius:16px; margin-bottom:.6rem; overflow-wrap:anywhere; }
+.bubble-me { margin-left:auto; }
+.explain-number { max-width:9rem; }
+.signed-in footer { padding-bottom:160px; }
+@media (min-width:992px) { .tutor-button { bottom:1.25rem; right:1.25rem; } .signed-in footer { padding-bottom:5rem; } }

@@ -8,6 +8,9 @@
         <div class="col-12 col-md-4"><label class="form-label" for="ai_length">Answer length</label><select class="form-select" id="ai_length" name="ai_length">{% for k, v in lengths.items() %}<option value="{{ k }}" {% if k == values.ai_length %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
         <div class="col-12 col-md-4"><label class="form-label" for="limit">Requests per user per day</label><input class="form-control" id="limit" name="ai_daily_limit" type="number" min="1" max="500" value="{{ values.ai_daily_limit }}" required></div>
     </div>
+    <label class="form-label" for="total">AI calls per day for the whole site</label>
+    <input class="form-control mb-1" id="total" name="ai_global_limit" type="number" min="1" max="5000" value="{{ values.ai_global_limit }}">
+    <p class="small text-muted">Free OpenRouter accounts are limited per day, and failed tries count too. Keep this below your allowance.</p>
     <label class="form-label" for="ai_style">Tutor behaviour and teaching style</label>
     <textarea class="form-control mb-3" id="ai_style" name="ai_style" rows="3" maxlength="1000" placeholder="e.g. Use Ghanaian examples. Encourage the student.">{{ values.ai_style }}</textarea>
     <label class="form-label" for="ai_models">OpenRouter models, in order of preference</label>

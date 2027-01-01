@@ -3,7 +3,16 @@
 {% block title %}Home - StudyHub{% endblock %}
 
 {% block content %}
-<h1 class="mb-3">Hi {{ current_user.username.split()[0] }} 👋</h1>
+<div class="page-head"><h1 class="m-0">Hi {{ current_user.username.split()[0] }} 👋</h1><a class="streak" href="{{ url_for('main.coach') }}">🔥 {{ streak }}</a></div>
+
+{% if plan %}
+<section class="card card-body mb-3">
+    <h2 class="h5">Today’s plan</h2>
+    {% for emoji, text, endpoint, args in plan[:3] %}
+    <a class="plan-step" href="{{ url_for(endpoint, **args) }}{{ '#learn' if endpoint == 'main.coach' }}"><span aria-hidden="true">{{ emoji }}</span><span class="flex-grow-1">{{ text }}</span><span aria-hidden="true">›</span></a>
+    {% endfor %}
+</section>
+{% endif %}
 
 <section class="hero mb-4">
     {% if next_exam %}

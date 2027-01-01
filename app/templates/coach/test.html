@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - StudyHub{% endblock %}
+{% from "coach/_questions.html" import question_fields %}
+{% block content %}
+<h1>🧪 {{ title }}</h1>
+<p class="text-muted">It’s fine to get some wrong. That is how your coach learns what to teach you.</p>
+<form method="POST" data-quiz>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if items %}{% for i in items %}<input type="hidden" name="item" value="{{ i.id }}">{% endfor %}{% endif %}
+    {{ question_fields(questions) }}
+    <button class="btn btn-primary w-100">Check my answers</button>
+</form>
+{% endblock %}

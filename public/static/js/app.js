@@ -50,3 +50,87 @@ document.querySelectorAll('form[data-quiz]').forEach(form => {
     form.addEventListener('change', update);
     update();
 });
+
+// ---------- AI tutor
+const tutorForm = document.getElementById('tutor-form');
+if (tutorForm) {
+    const log = document.getElementById('tutor-log');
+    const input = document.getElementById('tutor-input');
+    let history = [];
+    try { history = JSON.parse(sessionStorage.getItem('tutor') || '[]'); } catch { history = []; }
+
+    const bubble = (text, me) => {
+        const box = document.createElement('div');
+        box.className = `bubble ${me ? 'bubble-me' : 'bubble-ai'}`;
+        if (me) box.textContent = text; else formatMarkdown(box, text);
+        log.append(box);
+        log.scrollTop = log.scrollHeight;
+        return box;
+    };
+    history.forEach(turn => bubble(turn.text, turn.me));
+
+    tutorForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message) return;
+        input.value = '';
+        bubble(message, true);
+        const waiting = bubble('Thinking…', false);
+        let reply;
+        try {
+            const response = await fetch('/tutor/ask', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',
+                          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
+                body: JSON.stringify({message, history, page: location.pathname}),
+            });
+            const data = await response.json();
+            reply = data.reply || data.error || data.result;
+            if (response.ok) {
+                history = [...history, {me: true, text: message}, {me: false, text: reply}].slice(-6);
+                try { sessionStorage.setItem('tutor', JSON.stringify(history)); } catch { /* private mode */ }
+            }
+        } catch {
+            reply = 'I could not connect. Check your internet and try again.';
+        }
+        formatMarkdown(waiting, reply);
+        log.scrollTop = log.scrollHeight;
+    });
+}
+
+// ---------- Explain a past-question page
+document.querySelectorAll('[data-explain]').forEach(form => {
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const box = form.nextElementSibling;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        box.classList.remove('d-none');
+        box.textContent = 'Reading the page…';
+        try {
+            const response = await fetch(form.dataset.explain, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',
+                          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
+                body: JSON.stringify({question: form.querySelector('input').value}),
+            });
+            const data = await response.json();
+            formatMarkdown(box, data.reply || data.error || data.result);
+        } catch {
+            box.textContent = 'Could not connect. Please try again.';
+        }
+        button.disabled = false;
+    });
+});
+
+// ---------- Install on phone
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+let installPrompt;
+window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    document.querySelectorAll('[data-install]').forEach(b => b.classList.remove('d-none'));
+});
+document.querySelectorAll('[data-install]').forEach(button => button.addEventListener('click', () => {
+    installPrompt?.prompt();
+}));

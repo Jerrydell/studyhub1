@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.topic }} - StudyHub{% endblock %}
+{% from "coach/_questions.html" import question_fields %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.coach') }}">← My coach</a>
+<h1>📖 {{ lesson.topic }}</h1>
+<div class="note-content mb-4" data-markdown>{{ lesson.body }}</div>
+{% if questions %}
+<h2 class="h4">Quick check</h2>
+<form method="POST" data-quiz>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ question_fields(questions) }}
+    <button class="btn btn-primary w-100">Check my answers</button>
+</form>
+{% endif %}
+{% endblock %}
