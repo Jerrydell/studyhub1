@@ -9,8 +9,23 @@ from email.message import EmailMessage
 log = logging.getLogger(__name__)
 
 
+def _setting(name, default=''):
+    """An environment value without the stray spaces or quotes that come from pasting."""
+    return os.environ.get(name, default).strip().strip('"\'').strip()
+
+
+def mail_settings():
+    server = _setting('MAIL_SERVER')
+    password = _setting('MAIL_PASSWORD')
+    if server == 'smtp.gmail.com':
+        password = password.replace(' ', '')  # Google shows app passwords in groups of four
+    return {'server': server, 'port': _setting('MAIL_PORT') or '587',
+            'username': _setting('MAIL_USERNAME'), 'password': password}
+
+
 def mail_configured():
-    return all(os.environ.get(k) for k in ('MAIL_SERVER', 'MAIL_USERNAME', 'MAIL_PASSWORD'))
+    settings = mail_settings()
+    return all(settings[k] for k in ('server', 'username', 'password'))
 
 
 def site_url():
@@ -22,19 +37,37 @@ def site_url():
     return url.rstrip('/')
 
 
-def send_mail(to, subject, text):
-    message = EmailMessage()
-    message['From'] = os.environ.get('MAIL_FROM') or os.environ['MAIL_USERNAME']
-    message['To'] = to
-    message['Subject'] = subject
-    message.set_content(text)
+def deliver(to, subject, text):
+    """Send one message. Returns '' on success, otherwise the reason (never the password)."""
+    settings = mail_settings()
     try:
-        port = int(os.environ.get('MAIL_PORT') or 587)
-        with smtplib.SMTP(os.environ['MAIL_SERVER'], port, timeout=15) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.login(os.environ['MAIL_USERNAME'], os.environ['MAIL_PASSWORD'])
+        message = EmailMessage()
+        message['From'] = _setting('MAIL_FROM') or settings['username']
+        message['To'] = to
+        message['Subject'] = subject
+        message.set_content(text)
+        port = int(settings['port'])
+        context = ssl.create_default_context()
+        if port == 465:
+            connection = smtplib.SMTP_SSL(settings['server'], port, timeout=15, context=context)
+        else:
+            connection = smtplib.SMTP(settings['server'], port, timeout=15)
+        with connection as smtp:
+            if port != 465:
+                smtp.starttls(context=context)
+            smtp.login(settings['username'], settings['password'])
             smtp.send_message(message)
-        return True
+        return ''
     except Exception as error:
-        log.error('Email could not be sent: %s', type(error).__name__)
-        return False
+        reason = f'{type(error).__name__}: {error}'
+        if settings['password']:
+            reason = reason.replace(settings['password'], '[password]')
+        return reason[:300]
+
+
+def send_mail(to, subject, text):
+    reason = deliver(to, subject, text)
+    if reason:
+        log.error('Email could not be sent via %s:%s: %s',
+                  mail_settings()['server'], mail_settings()['port'], reason)
+    return not reason

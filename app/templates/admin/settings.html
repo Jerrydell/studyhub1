@@ -10,6 +10,15 @@
     <input class="form-control mb-3" id="site_notice" name="site_notice" maxlength="300" value="{{ values.site_notice }}" {% if locked %}disabled{% endif %}>
     {% if locked %}<p class="text-muted">Only the owner can change these.</p>{% else %}<div class="save-bar"><button class="btn btn-primary">Save</button></div>{% endif %}
 </form>
-<div class="card card-body mb-3">Password reset email: <strong>{{ '✅ Configured' if email else '⚠️ Not set up: add MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD' }}</strong></div>
+<div class="card card-body mb-3">
+    <p class="mb-1">Password reset email: <strong>{{ '✅ Configured' if email else '⚠️ Not set up: add MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD' }}</strong></p>
+    {% if current_user.is_owner and email %}
+    <p class="small text-muted text-break">Server <code>{{ mail.server }}</code>, port <code>{{ mail.port }}</code>, username <code>{{ mail.username }}</code></p>
+    <form method="POST" action="{{ url_for('main.admin_test_email') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-primary">Send test email to me</button>
+    </form>
+    {% endif %}
+</div>
 <div class="card card-body">Image uploads (Cloudinary): <strong>{{ '✅ Configured' if cloudinary else '⚠️ Not set up: add CLOUDINARY_URL in Vercel' }}</strong></div>
 {% endblock %}

@@ -11,7 +11,7 @@ from app.ai_service import DEFAULT_MODELS
 from app.charts import daily_counts
 from app.cloudinary_client import credentials
 from app.extensions import db
-from app.mailer import mail_configured
+from app.mailer import deliver, mail_configured, mail_settings
 from app.models import (
     AIRequest, Announcement, Category, Note, Notification, PastPaper, Quiz, QuizAttempt, Report,
     Resource, StudyGroup, Subject, User, group_members, utcnow
@@ -19,6 +19,7 @@ from app.models import (
 from app.routes import main_bp
 from app.routes.admin import _manageable
 from app.routes.papers import REPORT_KINDS
+from app.security import rate_limit
 from app.settings_store import AI_FEATURES, LENGTHS, LEVELS, get_setting, set_setting
 
 PUBLISHABLE = {'source': (Resource, 'main.admin_sources'), 'quiz': (Quiz, 'main.admin_quizzes'),
@@ -303,7 +304,27 @@ def admin_settings():
         return redirect(url_for('main.admin_settings'))
     keys = ('registrations_open', 'leaderboard_enabled', 'site_notice')
     return render_template('admin/settings.html', values={k: get_setting(k) for k in keys},
-                           cloudinary=bool(credentials()), email=mail_configured())
+                           cloudinary=bool(credentials()), email=mail_configured(),
+                           mail=mail_settings())
+
+
+@main_bp.route('/admin/settings/test-email', methods=['POST'])
+@admin_required
+@rate_limit('test-email', 10, 3600)
+def admin_test_email():
+    """Send a message to the owner's own address and show exactly what went wrong."""
+    if not current_user.is_owner:
+        abort(403)
+    if not mail_configured():
+        flash('Email is not set up: add MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD, then redeploy.',
+              'warning')
+    else:
+        reason = deliver(current_user.email, 'StudyHub test email', 'Email from StudyHub is working.')
+        if reason:
+            flash(f'Not sent. {reason}', 'danger')
+        else:
+            flash(f'Sent to {current_user.email}. Check your inbox and spam folder.', 'success')
+    return redirect(url_for('main.admin_settings'))
 
 
 @main_bp.route('/admin/backup')
