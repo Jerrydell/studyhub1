@@ -181,3 +181,72 @@ def test_pages_and_install_files(app, make_user):
         assert alice.get(path).status_code == 200, path
     assert alice.get('/review').status_code == 302
     assert b'id="tutor-form"' in alice.get('/dashboard').data
+
+
+def test_tutor_chats_are_saved_private_and_limited(app, make_user, ai):
+    alice, bobby = make_user('alice'), make_user('bobby')
+    ai['reply'] = 'Sure'
+    first = alice.post('/tutor/ask', json={'message': 'first question'}).get_json()['chat_id']
+    alice.post('/tutor/ask', json={'message': 'second', 'chat_id': first})
+    assert 'first question' in ai['sent'][-1]['messages'][1]['content']
+    assert len(alice.get(f'/tutor/chats/{first}').get_json()['messages']) == 4
+    assert bobby.get(f'/tutor/chats/{first}').status_code == 404
+    assert bobby.post(f'/tutor/chats/{first}/delete').status_code == 404
+    for i in range(11):
+        alice.post('/tutor/ask', json={'message': f'chat {i}'})
+    assert len(alice.get('/tutor/chats').get_json()['chats']) == 10
+    newest = alice.get('/tutor/chats').get_json()['chats'][0]['id']
+    assert alice.post(f'/tutor/chats/{newest}/delete').status_code == 200
+
+
+def add_exam(app, client, days):
+    from app.models import ExamDate
+    when = learning.today() + timedelta(days=days)
+    client.post('/exams/add', data={'subject_name': 'Biology', 'exam_date': f'{when}T09:00'})
+    with app.app_context():
+        return ExamDate.query.order_by(ExamDate.id.desc()).first().id
+
+
+def test_exam_mock_opens_near_the_date(app, make_user, ai):
+    alice, bobby = make_user('alice'), make_user('bobby')
+    far, near = add_exam(app, alice, 10), add_exam(app, alice, 2)
+    assert alice.get(f'/exams/{far}/mock').status_code == 302
+    assert bobby.get(f'/exams/{near}/mock').status_code == 404
+    assert alice.get(f'/exams/{near}/mock').status_code == 200
+    alice.get(f'/exams/{near}/mock')
+    assert len(ai['sent']) == 1
+    page = alice.post(f'/exams/{near}/mock', data=answer(10, '1')).get_data(as_text=True)
+    assert '10 out of 10' in page
+    assert b'Practise exam questions' in alice.get('/exams').data
+
+
+def test_exam_day_warm_up_uses_missed_questions_without_new_ai(app, make_user, ai, monkeypatch):
+    alice = make_user('alice')
+    exam = add_exam(app, alice, 1)
+    alice.get(f'/exams/{exam}/mock')
+    alice.post(f'/exams/{exam}/mock', data={**answer(10, '1'), 'q7': '0'})
+    day = learning.today() + timedelta(days=1)
+    monkeypatch.setattr('app.learning.today', lambda: day)
+    page = alice.get(f'/exams/{exam}/mock').get_data(as_text=True)
+    assert 'warm-up' in page and page.index('Question 7?') < page.index('Question 0?')
+    assert len(ai['sent']) == 1
+
+
+def test_podcast_parts_and_cached_script(app, make_user, ai):
+    alice, bobby = make_user('alice'), make_user('bobby')
+    note = with_note(app, alice, content='## Water\nOsmosis moves water.\n\n## Cells\nCells have membranes.')
+    page = alice.get(f'/note/{note}/podcast').get_data(as_text=True)
+    assert '1. Water' in page and '2. Cells' in page and not ai['sent']
+    assert bobby.get(f'/note/{note}/podcast').status_code == 403
+    ai['reply'] = 'Hello listener.'
+    for _ in range(2):
+        response = alice.post(f'/note/{note}/podcast/script', json={'part': 1})
+        assert response.get_json() == {'script': 'Hello listener.'}
+    assert len(ai['sent']) == 1
+    assert alice.post(f'/note/{note}/podcast/script', json={'part': 9}).status_code == 400
+
+
+def test_sign_in_pages_show_the_illustration(app):
+    for path in ('/auth/login', '/auth/register'):
+        page = app.test_client().get(path).get_data(as_text=True)
+        assert 'class="auth-art"' in page and 'name="csrf_token"' in page or 'class="auth-art"' in page

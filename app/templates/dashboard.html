@@ -18,7 +18,8 @@
     {% if next_exam %}
     <p class="mb-1">{% if days_left == 0 %}Exam today{% elif days_left == 1 %}Exam tomorrow{% else %}Next exam in {{ days_left }} days{% endif %}</p>
     <h2 class="mb-3">{{ next_exam.subject_name }}</h2>
-    <a class="btn btn-warning" href="{{ url_for('main.pomodoro') }}">Start a study session</a>
+    {% if exam_practice %}<a class="btn btn-warning" href="{{ url_for('main.exam_mock', exam_id=next_exam.id) }}">📝 Practise exam questions</a>
+    {% else %}<a class="btn btn-warning" href="{{ url_for('main.pomodoro') }}">Start a study session</a>{% endif %}
     {% else %}
     <p class="mb-1">No exam dates yet</p>
     <h2 class="mb-3">Plan your next exam</h2>

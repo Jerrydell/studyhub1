@@ -10,5 +10,6 @@
     <input class="form-control mb-3" id="site_notice" name="site_notice" maxlength="300" value="{{ values.site_notice }}" {% if locked %}disabled{% endif %}>
     {% if locked %}<p class="text-muted">Only the owner can change these.</p>{% else %}<div class="save-bar"><button class="btn btn-primary">Save</button></div>{% endif %}
 </form>
+<div class="card card-body mb-3">Password reset email: <strong>{{ '✅ Configured' if email else '⚠️ Not set up: add MAIL_SERVER, MAIL_USERNAME and MAIL_PASSWORD' }}</strong></div>
 <div class="card card-body">Image uploads (Cloudinary): <strong>{{ '✅ Configured' if cloudinary else '⚠️ Not set up: add CLOUDINARY_URL in Vercel' }}</strong></div>
 {% endblock %}

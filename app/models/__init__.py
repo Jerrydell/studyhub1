@@ -13,10 +13,12 @@ from app.models.platform import (
 )
 from app.models.quiz import Quiz, QuizAttempt, QuizQuestion, group_resources
 from app.models.social import Notification, SharedNote, StudyGroup, group_members
+from app.models.study_aids import ExamMock, PodcastScript, TutorChat
 from app.models.system import RateLimitHit
 from app.models.user import User
 
 __all__ = [
+    'ExamMock', 'PodcastScript', 'TutorChat',
     'AnswerLog', 'DailyTest', 'Lesson', 'NoteQuestions', 'PageExplanation', 'ReviewItem',
     'Competition', 'CompetitionEntry',
     'AIRequest', 'Announcement', 'Category', 'PaperImage', 'PastPaper', 'Report',

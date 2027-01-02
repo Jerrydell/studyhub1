@@ -5,13 +5,16 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import ExamDate
 from app.routes import main_bp
+from app.routes.exam_mock import mock_open
 
 
 @main_bp.route('/exams')
 @login_required
 def exams():
     exam_list = ExamDate.query.filter_by(user_id=current_user.id).order_by(ExamDate.exam_date).all()
-    return render_template('exams.html', title='Exam Dates', exams=exam_list)
+    subjects = [s.name for s in current_user.subjects]
+    return render_template('exams.html', title='Exam Dates', exams=exam_list, subjects=subjects,
+                           practice={x.id for x in exam_list if mock_open(x)})
 
 
 @main_bp.route('/exams/add', methods=['POST'])

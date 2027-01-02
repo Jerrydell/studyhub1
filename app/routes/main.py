@@ -5,6 +5,7 @@ from app import learning
 from app.extensions import db
 from app.models import ExamDate, Quiz, Resource, Note, Subject, utcnow
 from app.routes import main_bp
+from app.routes.exam_mock import mock_open
 
 
 @main_bp.route('/')
@@ -65,6 +66,7 @@ def dashboard():
         new_source=Resource.query.filter(Resource.is_published.is_(True))
         .order_by(Resource.updated_at.desc()).first(),
         next_exam=next_exam,
+        exam_practice=bool(next_exam) and mock_open(next_exam),
         days_left=(next_exam.exam_date.date() - now.date()).days if next_exam else None,
         title='Dashboard',
         subjects=subjects,

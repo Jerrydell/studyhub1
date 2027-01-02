@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Listen: {{ note.title }} - StudyHub{% endblock %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{{ url_for('main.view_note', note_id=note.id) }}">← Note</a>
+<h1>🎧 {{ note.title }}</h1>
+<p class="text-muted">Pick a part. <strong>Read</strong> plays your own words. <strong>Explain</strong> has the AI talk you through it.</p>
+<div class="card card-body mb-3 player d-none" id="player">
+    <strong id="player-title" class="mb-1"></strong>
+    <div class="progress mb-2" style="height:8px"><div class="progress-bar" id="player-progress"></div></div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-primary" id="player-toggle">⏸ Pause</button>
+        <button type="button" class="btn btn-outline-secondary" id="player-stop">⏹ Stop</button>
+        <label class="ms-auto d-flex align-items-center gap-2 small">Speed
+            <select class="form-select w-auto" id="player-rate"><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></label>
+    </div>
+    <p class="mt-2 mb-0 small" id="player-text"></p>
+</div>
+<p class="alert alert-warning d-none" id="no-voice">This browser cannot read aloud. Try Chrome or Safari.</p>
+{% for part in parts %}
+<div class="card mb-2"><div class="card-body item-row">
+    <div><strong>{{ loop.index }}. {{ part.title }}</strong><div class="small text-muted text-truncate">{{ part.spoken[:90] }}</div></div>
+    <div><button type="button" class="btn btn-sm btn-outline-primary" data-read="{{ loop.index0 }}">▶ Read</button>
+        <button type="button" class="btn btn-sm btn-primary" data-podcast="{{ loop.index0 }}">🎙 Explain</button></div>
+</div></div>
+{% else %}<div class="card empty"><span class="emoji">📝</span>This note is empty.</div>{% endfor %}
+{% endblock %}
+{% block extra_js %}
+<script>
+const parts = {{ parts|map(attribute='spoken')|list|tojson }};
+const titles = {{ parts|map(attribute='title')|list|tojson }};
+const scriptUrl = {{ url_for('main.podcast_script', note_id=note.id)|tojson }};
+const voice = window.speechSynthesis;
+const el = id => document.getElementById(id);
+let sentences = [], position = 0, playing = false, run = 0;
+
+// One sentence at a time: long passages are cut off by some phones, and this allows pausing
+function speakNext(id) {
+    if (id !== run || !playing) return;
+    if (position >= sentences.length) { stop(); return; }
+    const words = new SpeechSynthesisUtterance(sentences[position]);
+    words.rate = Number(el('player-rate').value);
+    words.onend = () => { if (id === run && playing) { position += 1; speakNext(id); } };
+    el('player-text').textContent = sentences[position];
+    el('player-progress').style.width = `${position / sentences.length * 100}%`;
+    voice.speak(words);
+}
+function resume() {
+    playing = true; run += 1;
+    el('player-toggle').textContent = '⏸ Pause';
+    voice.cancel();
+    speakNext(run);
+}
+function pause() {
+    playing = false; run += 1;
+    el('player-toggle').textContent = '▶ Play';
+    voice.cancel();
+}
+function stop() { pause(); position = 0; el('player').classList.add('d-none'); }
+function play(title, text) {
+    sentences = (text.match(/[^.!?\n]+[.!?]*/g) || []).flatMap(s => s.match(/.{1,200}(\s|$)/g) || [s])
+        .map(s => s.trim()).filter(Boolean);
+    position = 0;
+    el('player-title').textContent = title;
+    el('player').classList.remove('d-none');
+    el('player').scrollIntoView({block: 'nearest'});
+    resume();
+}
+
+if (!voice) el('no-voice').classList.remove('d-none');
+else {
+    el('player-toggle').addEventListener('click', () => (playing ? pause() : resume()));
+    el('player-stop').addEventListener('click', stop);
+    window.addEventListener('pagehide', () => voice.cancel());
+    document.querySelectorAll('[data-read]').forEach(button => button.addEventListener('click', () => {
+        const i = Number(button.dataset.read);
+        play(titles[i], parts[i]);
+    }));
+    document.querySelectorAll('[data-podcast]').forEach(button => button.addEventListener('click', async () => {
+        const i = Number(button.dataset.podcast);
+        pause();
+        try {
+            const response = await fetch(scriptUrl, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',
+                          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
+                body: JSON.stringify({part: i}),
+            });
+            const data = await response.json();
+            if (!response.ok) { toast(data.error || data.result); return; }
+            play(`${titles[i]} (explained)`, data.script);
+        } catch (error) {
+            if (error.name !== 'AbortError') toast('Could not connect. Please try again.');
+        }
+    }));
+}
+</script>
+{% endblock %}

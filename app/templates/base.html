@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" integrity="sha384-4LISF5TTJX/fLmGSxO53rV4miRxdg84mZsxmO8Rx5jGtp/LbrixFETvWa5a6sESd" crossorigin="anonymous">
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.css" integrity="sha384-WcoG4HRXMzYzfCgiyfrySxx90XSl2rxY5mnVY5TwtWE6KLrArNKn0T/mOgNL0Mmi" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=15">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=16">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="{{ 'signed-in' if current_user.is_authenticated else 'signed-out' }}">
@@ -136,17 +136,23 @@ document.addEventListener('submit', event => {
 });
 </script>
 {# The tutor is put away wherever a student is being tested #}
-{% if current_user.is_authenticated and request.endpoint not in ('main.take_quiz', 'main.play_competition', 'main.daily_test', 'main.review', 'main.lesson') %}
+{% if current_user.is_authenticated and request.endpoint not in ('main.take_quiz', 'main.play_competition', 'main.daily_test', 'main.review', 'main.lesson', 'main.exam_mock') %}
 <button type="button" class="tutor-button" data-bs-toggle="offcanvas" data-bs-target="#tutor" aria-label="Ask the AI tutor">🤖</button>
 <div class="offcanvas offcanvas-end tutor-panel" tabindex="-1" id="tutor" aria-labelledby="tutor-title">
     <div class="offcanvas-header"><h2 class="h5 m-0" id="tutor-title">🤖 AI tutor</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
     <div class="offcanvas-body d-flex flex-column">
+        <div class="d-flex gap-2 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="tutor-new">+ New</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="tutor-history">🕘 Recent</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="tutor-clear">Clear chat</button>
+        </div>
+        <div class="list-group mb-2 tutor-recent d-none" id="tutor-recent"></div>
         <div id="tutor-log" class="flex-grow-1 overflow-auto mb-2" aria-live="polite"><div class="bubble bubble-ai">Hi! Ask me about what you’re studying, or say “what should I revise?”</div></div>
-        <form id="tutor-form" class="d-flex gap-2"><input class="form-control" id="tutor-input" maxlength="1000" autocomplete="off" placeholder="Ask your tutor" aria-label="Message"><button class="btn btn-primary" aria-label="Send">➤</button></form>
+        <form id="tutor-form" class="d-flex gap-2" data-user="{{ current_user.id }}"><input class="form-control" id="tutor-input" maxlength="1000" autocomplete="off" placeholder="Ask your tutor" aria-label="Message"><button class="btn btn-primary" aria-label="Send">➤</button></form>
     </div>
 </div>
 {% endif %}
-<script src="{{ url_for('static', filename='js/app.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

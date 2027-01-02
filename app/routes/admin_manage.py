@@ -11,6 +11,7 @@ from app.ai_service import DEFAULT_MODELS
 from app.charts import daily_counts
 from app.cloudinary_client import credentials
 from app.extensions import db
+from app.mailer import mail_configured
 from app.models import (
     AIRequest, Announcement, Category, Note, Notification, PastPaper, Quiz, QuizAttempt, Report,
     Resource, StudyGroup, Subject, User, group_members, utcnow
@@ -302,7 +303,7 @@ def admin_settings():
         return redirect(url_for('main.admin_settings'))
     keys = ('registrations_open', 'leaderboard_enabled', 'site_notice')
     return render_template('admin/settings.html', values={k: get_setting(k) for k in keys},
-                           cloudinary=bool(credentials()))
+                           cloudinary=bool(credentials()), email=mail_configured())
 
 
 @main_bp.route('/admin/backup')

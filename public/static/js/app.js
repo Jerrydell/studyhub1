@@ -16,6 +16,66 @@ document.addEventListener('click', event => {
         .catch(() => window.prompt('Copy this link:', button.dataset.copy));
 });
 
+// ---------- Loading panel for anything that waits on the AI
+const WAITING = ['Getting ready…', 'Reading your material…', 'Thinking it through…',
+                 'Writing it out…', 'Checking the details…', 'Almost there…',
+                 'Still working, free AI can be slow…'];
+
+function rotate(show) {
+    let step = 0;
+    show(WAITING[0]);
+    const timer = setInterval(() => { step = Math.min(step + 1, WAITING.length - 1); show(WAITING[step]); }, 4000);
+    return () => clearInterval(timer);
+}
+
+let loadingPanel = null;
+function hideLoading() {
+    loadingPanel?.stop();
+    loadingPanel?.box.remove();
+    loadingPanel = null;
+}
+function showLoading(cancel) {
+    hideLoading();
+    const box = document.createElement('div');
+    box.className = 'loading-panel';
+    box.innerHTML = '<div class="loading-card" role="status"><div class="loading-dots" aria-hidden="true">'
+        + '<i></i><i></i><i></i></div><p></p><button type="button" class="btn btn-sm btn-outline-secondary">Cancel</button></div>';
+    box.querySelector('button').addEventListener('click', () => { hideLoading(); cancel(); });
+    document.body.append(box);
+    loadingPanel = {box, stop: rotate(text => { box.querySelector('p').textContent = text; })};
+}
+
+// Background AI requests made by the pages
+const AI_REQUEST = /(\/ai\/(?!chat-followup)|\/generate$|\/ai-suggest$|\/explain$|\/podcast\/script$)/;
+const plainFetch = window.fetch.bind(window);
+window.fetch = (url, options = {}) => {
+    const path = String(url).split('?')[0];
+    if (options.method !== 'POST' || !AI_REQUEST.test(path)) return plainFetch(url, options);
+    const controller = new AbortController();
+    showLoading(() => controller.abort());
+    return plainFetch(url, {...options, signal: controller.signal}).finally(hideLoading);
+};
+
+// Full-page AI actions: forms and links
+const AI_PAGE = /(\/notes\/generate|\/lessons|\/draft|\/today|\/mock)$/;
+const cancelPage = () => {
+    window.stop();
+    document.querySelectorAll('form[data-sending]').forEach(form => delete form.dataset.sending);
+    document.querySelectorAll('.is-busy').forEach(button => button.classList.remove('is-busy'));
+};
+document.addEventListener('submit', event => {
+    const form = event.target;
+    // Answering a test is instant; only making one uses the AI
+    if (event.defaultPrevented || form.hasAttribute('data-quiz') || !form.method || form.method !== 'post') return;
+    if (AI_PAGE.test(new URL(form.action, location.href).pathname)) showLoading(cancelPage);
+});
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.ctrlKey || event.metaKey || link.target === '_blank') return;
+    if (/\/(today|mock)$/.test(new URL(link.href, location.href).pathname)) showLoading(cancelPage);
+});
+window.addEventListener('pageshow', hideLoading);
+
 // Show that a form is being sent, and stop double taps. The button is not disabled,
 // so that its name and value are still submitted.
 document.addEventListener('submit', event => {
@@ -25,7 +85,7 @@ document.addEventListener('submit', event => {
     event.target.dataset.sending = '1';
     button.classList.add('is-busy');
     // Downloads do not leave the page, so always recover
-    setTimeout(() => { delete event.target.dataset.sending; button.classList.remove('is-busy'); }, 8000);
+    setTimeout(() => { delete event.target.dataset.sending; button.classList.remove('is-busy'); }, 60000);
 });
 window.addEventListener('pageshow', () => {
     document.querySelectorAll('form[data-sending]').forEach(form => delete form.dataset.sending);
@@ -56,8 +116,16 @@ const tutorForm = document.getElementById('tutor-form');
 if (tutorForm) {
     const log = document.getElementById('tutor-log');
     const input = document.getElementById('tutor-input');
-    let history = [];
-    try { history = JSON.parse(sessionStorage.getItem('tutor') || '[]'); } catch { history = []; }
+    const recent = document.getElementById('tutor-recent');
+    const greeting = log.innerHTML;
+    // Only the open chat's number is remembered here; the words stay on the server
+    const slot = `tutor-chat-${tutorForm.dataset.user}`;
+    let chatId = Number(sessionStorage.getItem(slot)) || null;
+    const csrf = () => document.querySelector('meta[name="csrf-token"]').content;
+    const remember = id => {
+        chatId = id;
+        if (id) sessionStorage.setItem(slot, id); else sessionStorage.removeItem(slot);
+    };
 
     const bubble = (text, me) => {
         const box = document.createElement('div');
@@ -67,32 +135,68 @@ if (tutorForm) {
         log.scrollTop = log.scrollHeight;
         return box;
     };
-    history.forEach(turn => bubble(turn.text, turn.me));
+    const newChat = () => {
+        remember(null);
+        log.innerHTML = greeting;
+        recent.classList.add('d-none');
+    };
+    const openChat = async id => {
+        const response = await fetch(`/tutor/chats/${id}`);
+        if (!response.ok) return newChat();
+        remember(id);
+        log.innerHTML = '';
+        recent.classList.add('d-none');
+        (await response.json()).messages.forEach(turn => bubble(turn.text, turn.me));
+    };
+    const showRecent = async () => {
+        if (!recent.classList.toggle('d-none')) {
+            const {chats} = await (await fetch('/tutor/chats')).json();
+            recent.replaceChildren(...chats.map(chat => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'list-group-item list-group-item-action text-truncate';
+                button.textContent = chat.title;
+                button.addEventListener('click', () => openChat(chat.id));
+                return button;
+            }));
+            if (!chats.length) recent.textContent = 'No saved chats yet.';
+        }
+    };
+
+    document.getElementById('tutor-new').addEventListener('click', newChat);
+    document.getElementById('tutor-history').addEventListener('click', showRecent);
+    document.getElementById('tutor-clear').addEventListener('click', async () => {
+        if (chatId) {
+            if (!window.confirm('Delete this chat?')) return;
+            await fetch(`/tutor/chats/${chatId}/delete`, {method: 'POST', headers: {'X-CSRFToken': csrf()}});
+        }
+        newChat();
+    });
+    if (chatId) openChat(chatId);
 
     tutorForm.addEventListener('submit', async event => {
         event.preventDefault();
         const message = input.value.trim();
         if (!message) return;
         input.value = '';
+        recent.classList.add('d-none');
         bubble(message, true);
         const waiting = bubble('Thinking…', false);
+        const stop = rotate(text => { waiting.textContent = text; });
         let reply;
         try {
             const response = await fetch('/tutor/ask', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json',
-                          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
-                body: JSON.stringify({message, history, page: location.pathname}),
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                body: JSON.stringify({message, chat_id: chatId, page: location.pathname}),
             });
             const data = await response.json();
             reply = data.reply || data.error || data.result;
-            if (response.ok) {
-                history = [...history, {me: true, text: message}, {me: false, text: reply}].slice(-6);
-                try { sessionStorage.setItem('tutor', JSON.stringify(history)); } catch { /* private mode */ }
-            }
+            if (data.chat_id) remember(data.chat_id);
         } catch {
             reply = 'I could not connect. Check your internet and try again.';
         }
+        stop();
         formatMarkdown(waiting, reply);
         log.scrollTop = log.scrollHeight;
     });

@@ -123,6 +123,11 @@ def plan(user):
     if upcoming:
         nearest = min(upcoming, key=lambda e: e.exam_date)
         days = (nearest.exam_date.date() - today()).days
-        steps.append(('📅', f'{nearest.subject_name} exam in {days} day{"" if days == 1 else "s"}: '
-                            'try a past question', 'main.papers', {}))
+        when = 'today' if days == 0 else f'in {days} day{"" if days == 1 else "s"}'
+        if days <= 3:
+            steps.insert(0, ('📝', f'{nearest.subject_name} exam {when}: practise now',
+                             'main.exam_mock', {'exam_id': nearest.id}))
+        else:
+            steps.append(('📅', f'{nearest.subject_name} exam {when}: try a past question',
+                          'main.papers', {}))
     return steps

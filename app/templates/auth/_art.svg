@@ -1,0 +1,20 @@
+<svg class="auth-art" viewBox="0 0 360 280" role="img" aria-label="A student reading at a desk surrounded by books and ideas" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="180" cy="140" r="128" fill="#6F60F0"/>
+  <g class="float"><circle cx="66" cy="62" r="22" fill="#FFC43D"/><path d="M58 62l6 6 11-13" fill="none" stroke="#1B1F3B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g class="float slow"><rect x="268" y="40" width="52" height="40" rx="10" fill="#16B98A"/><text x="294" y="67" font-family="sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">A+</text></g>
+  <g class="float"><path d="M306 122l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#FFC43D"/></g>
+  <!-- student -->
+  <path d="M132 206c0-42 20-68 48-68s48 26 48 68z" fill="#FFC43D"/>
+  <circle cx="180" cy="108" r="32" fill="#8D5524"/>
+  <path d="M147 106c-2-28 18-42 34-42 20 0 35 14 33 40-12-2-22-9-28-18-8 12-22 19-39 20z" fill="#1B1F3B"/>
+  <circle cx="169" cy="111" r="3.5" fill="#1B1F3B"/><circle cx="192" cy="111" r="3.5" fill="#1B1F3B"/>
+  <path d="M170 123q11 9 22 0" fill="none" stroke="#1B1F3B" stroke-width="3" stroke-linecap="round"/>
+  <!-- open book -->
+  <path d="M120 188q32-14 60 6v30q-28-18-60-6z" fill="#fff"/><path d="M240 188q-32-14-60 6v30q28-18 60-6z" fill="#E7E4FD"/>
+  <path d="M132 196q18-5 36 4M132 206q18-5 36 4M192 200q18-9 36-4M192 210q18-9 36-4" fill="none" stroke="#5B4BE8" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- desk, books and lamp -->
+  <rect x="52" y="222" width="256" height="14" rx="7" fill="#1B1F3B"/>
+  <rect x="68" y="208" width="44" height="14" rx="3" fill="#F2645A"/><rect x="72" y="194" width="38" height="14" rx="3" fill="#16B98A"/><rect x="66" y="180" width="42" height="14" rx="3" fill="#fff"/>
+  <path d="M276 222v-44l-22-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M238 150l30-6 6 28z" fill="#FFC43D"/>
+  <rect x="264" y="216" width="26" height="6" rx="3" fill="#fff"/>
+</svg>

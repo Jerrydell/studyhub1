@@ -116,6 +116,7 @@
     {% if is_owner %}<a href="{{ url_for('main.edit_note', note_id=note.id) }}"><span aria-hidden="true">✏️</span>Edit</a>{% endif %}
     <a href="{{ url_for('main.flashcards', note_id=note.id) }}"><span aria-hidden="true">🃏</span>Flashcards</a>
     <a href="{{ url_for('main.mindmap', note_id=note.id) }}"><span aria-hidden="true">🧠</span>Mind map</a>
+    <a href="{{ url_for('main.podcast', note_id=note.id) }}"><span aria-hidden="true">🎧</span>Listen</a>
     <a href="{{ url_for('main.export_note_pdf', note_id=note.id) }}"><span aria-hidden="true">📄</span>PDF</a>
 </div>
 {% if is_owner %}

@@ -201,3 +201,30 @@ main .d-flex.justify-content-between, main .d-flex.justify-content-center, main 
 .explain-number { max-width:9rem; }
 .signed-in footer { padding-bottom:160px; }
 @media (min-width:992px) { .tutor-button { bottom:1.25rem; right:1.25rem; } .signed-in footer { padding-bottom:5rem; } }
+
+/* Loading, sign-in, tutor history and podcast */
+.loading-panel { position:fixed; inset:0; z-index:3000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(18,20,42,.55); }
+.loading-card { width:100%; max-width:320px; padding:1.5rem; border-radius:24px; background:var(--surface); text-align:center; }
+.loading-card p { margin:.75rem 0 1rem; font-weight:600; }
+.loading-dots { display:flex; justify-content:center; gap:.5rem; height:2rem; align-items:flex-end; }
+.loading-dots i { width:.9rem; height:.9rem; border-radius:50%; background:var(--violet); animation:bounce 1s ease-in-out infinite; }
+.loading-dots i:nth-child(2) { background:var(--sun); animation-delay:.15s; }
+.loading-dots i:nth-child(3) { background:var(--mint); animation-delay:.3s; }
+@keyframes bounce { 50% { transform:translateY(-1rem); } }
+.auth-wrap { display:grid; max-width:960px; margin:0 auto; overflow:hidden; border-radius:28px; border:1px solid var(--line); background:var(--surface); }
+.auth-side { padding:1.25rem 1.25rem .5rem; background:var(--violet); color:#fff; text-align:center; }
+.auth-side h2 { color:#fff; font-size:1.5rem; } .auth-side p { margin-bottom:.5rem; }
+.auth-art { width:100%; max-width:190px; height:auto; }
+.auth-form { padding:1.5rem; }
+.auth-art .float { animation:float 4s ease-in-out infinite; }
+.auth-art .float.slow { animation-duration:6s; }
+@keyframes float { 50% { transform:translateY(-8px); } }
+.tutor-recent { max-height:40%; overflow-y:auto; flex-shrink:0; }
+.player { position:sticky; top:72px; z-index:10; }
+@media (min-width:768px) {
+    .auth-wrap { grid-template-columns:1fr 1fr; }
+    .auth-side { display:flex; flex-direction:column; justify-content:center; align-items:center; padding:2rem; }
+    .auth-art { max-width:360px; } .auth-side h2 { font-size:2rem; }
+    .auth-form { padding:2.5rem; }
+}
+@media (prefers-reduced-motion:reduce) { .auth-art .float, .loading-dots i { animation:none; } }

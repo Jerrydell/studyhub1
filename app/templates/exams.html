@@ -30,6 +30,10 @@
     </div>
 </div>
 
+{% for exam in exams if exam.id in practice %}
+<div class="hero mb-3"><p class="mb-1">📝 {{ exam.subject_name }} is close</p>
+    <a class="btn btn-warning" href="{{ url_for('main.exam_mock', exam_id=exam.id) }}">Practise exam questions</a></div>
+{% endfor %}
 {% if exams %}
     <div class="row g-4">
         {% for exam in exams %}
@@ -105,8 +109,9 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Subject Name</label>
-                        <input type="text" name="subject_name" id="modal-subject" class="form-control"
+                        <label class="form-label">Subject (choose one of yours)</label>
+                        <datalist id="my-subjects">{% for name in subjects %}<option value="{{ name }}">{% endfor %}</datalist>
+                        <input type="text" name="subject_name" id="modal-subject" class="form-control" list="my-subjects" autocomplete="off"
                                placeholder="e.g. Mathematics" required>
                     </div>
                     <div class="mb-3">

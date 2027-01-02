@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Forgot password - StudyHub{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
-<form method="POST" class="card card-body">
+<div class="auth-wrap">
+    <aside class="auth-side">
+        <h2>No worries 🔑</h2>
+        <p>We will email you a link to get back in.</p>
+        {% include "auth/_art.svg" %}
+    </aside>
+    <div class="auth-form">
+<form method="POST">
     <h1 class="h3">Forgot password</h1>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="text-muted">Enter your account email and we’ll send a link.</p>
@@ -10,5 +16,6 @@
     <input class="form-control mb-3" id="email" name="email" type="email" required autofocus>
     <button class="btn btn-primary">Send reset link</button>
 </form>
-</div></div>
+    </div>
+</div>
 {% endblock %}

@@ -50,6 +50,11 @@ Answers from quizzes, daily tests and lessons build each student's strengths, we
 bank without AI calls. Tests, lessons and page explanations are saved so they are generated once.
 Daily limits per student and for the whole site are set at `/admin/ai`.
 
+## Listen, exam practice and tutor chats
+
+Notes can be read aloud or explained part by part using the browser's own voice (no MP3 yet).
+Exam practice opens three days before an exam date. The last 10 tutor chats are saved per account.
+
 ## Run locally
 
 Python 3.12.

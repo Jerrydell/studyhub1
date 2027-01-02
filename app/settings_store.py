@@ -11,6 +11,7 @@ AI_FEATURES = {
     'ai_chat_followup': 'Follow-up chat', 'competition_draft': 'Competition drafts',
     'tutor_ask': 'Tutor chat', 'daily_test': 'Daily test questions', 'make_lesson': 'Lessons',
     'explain_page': 'Explain a past question',
+    'exam_mock': 'Exam mock questions', 'podcast_script': 'Podcast scripts',
 }
 LEVELS = {'jhs': 'Junior High', 'shs': 'SHS / WASSCE', 'tertiary': 'Tertiary'}
 LENGTHS = {'short': 'Short', 'medium': 'Medium', 'detailed': 'Detailed'}
